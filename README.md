@@ -53,6 +53,61 @@ There's also a **portable ZIP**. Unzip it anywhere and run `MediaXViewer.exe`. T
 
 Requirements: Windows 10 or Windows 11, 64-bit (x64). The .NET runtime is bundled.
 
+### Updating from an older version
+
+**You don't need to uninstall first.** Close MediaX Viewer and run the new `MediaXViewer-Setup.exe`. It updates the copy you have in the same folder, and keeps your settings and default apps.
+
+- **If you installed for all users** (in `C:\Program Files`), Setup skips the "for me / all users" question and updates that copy. Windows asks for permission; choose **Yes**.
+- **Portable ZIP:** unzip the new version over the old folder.
+
+## Step-by-step guide
+
+▶ **[Watch the how-to video](docs/howto/MediaXViewer-HowTo.mp4)** (57 s, Khmer + English). Each picture below is one step: the mouse pointer shows what to click.
+
+### 1. Install
+
+1. Download and double-click **`MediaXViewer-Setup.exe`**. On a new PC, choose **Install for me only** if Setup asks.
+2. Choose **I accept the agreement**, then click **Next**.
+3. Keep the folder and click **Next**.
+4. Click **Next** on the extra options.
+5. Click **Install**.
+6. Click **Finish**.
+
+<p>
+<img src="docs/howto/step-01.jpg" width="160" alt="Step 1: double-click MediaXViewer-Setup.exe" />
+<img src="docs/howto/step-02.jpg" width="160" alt="Step 2: I accept the agreement, then Next" />
+<img src="docs/howto/step-03.jpg" width="160" alt="Step 3: keep the folder, click Next" />
+<img src="docs/howto/step-04.jpg" width="160" alt="Step 4: click Next" />
+<img src="docs/howto/step-05.jpg" width="160" alt="Step 5: click Install" />
+<img src="docs/howto/step-06.jpg" width="160" alt="Step 6: click Finish" />
+</p>
+
+### 2. Convert HEIC photos to JPG (right-click)
+
+7. Copy the photos from your iPhone to the PC, open the folder and press **Ctrl + A** to select them all (or select just the ones you want).
+8. Right-click the selection and choose **Convert to JPG**. On Windows 11 it's under **Show more options**.
+9. Wait a moment while it converts.
+10. The **Converted** folder opens with your JPGs, ready to send on Telegram.
+
+<p>
+<img src="docs/howto/step-07.jpg" width="200" alt="Step 7: press Ctrl + A to select the photos" />
+<img src="docs/howto/step-08.jpg" width="200" alt="Step 8: right-click, Convert to JPG" />
+<img src="docs/howto/step-09.jpg" width="200" alt="Step 9: wait while it converts" />
+<img src="docs/howto/step-10.jpg" width="200" alt="Step 10: the JPGs are in the Converted folder" />
+</p>
+
+### 3. Convert inside the viewer (more choices)
+
+11. Open a photo in MediaX Viewer and click the **Convert** button in the toolbar (or press **Ctrl+E**).
+12. Choose JPG or PNG, the size, the quality, whether to remove the location, where to save, and **This photo** or **All photos in this folder**. Then click **Convert**. Your choices are remembered for next time.
+
+<p>
+<img src="docs/howto/step-11.jpg" width="200" alt="Step 11: click the Convert button" />
+<img src="docs/howto/step-12.jpg" width="200" alt="Step 12: pick format and size, click Convert" />
+</p>
+
+If you close the viewer while a conversion is running, it asks first, then finishes the current photo so no file is left half-written.
+
 ### Uninstall
 
 Go to **Settings → Apps → MediaX Viewer → Uninstall** (or Control Panel). This removes the program, its registrations (including the **Convert to JPG** right-click item), its thumbnail cache, logs and settings. Your photos, videos and music are never touched, and neither are other apps' file associations.
