@@ -29,3 +29,6 @@ desktop.ini
 *.pfx
 *.snk
 .env
+
+# The how-to video shown in the README (made for the project, not personal media)
+!docs/howto/MediaXViewer-HowTo.mp4
