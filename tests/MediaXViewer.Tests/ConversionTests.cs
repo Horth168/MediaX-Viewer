@@ -224,6 +224,37 @@ public class ConversionTests
         Assert.False(Directory.Exists(folder));
     }
 
+    [Fact]
+    public void Write_failure_removes_partial_file_and_does_not_retry()
+    {
+        using var tmp = new TempFolder();
+        int calls = 0;
+        Assert.Throws<IOException>(() => PhotoConverter.WriteUnique(tmp.PathName, "a", ".jpg", fs =>
+        {
+            calls++;
+            fs.WriteByte(1);
+            throw new IOException("disk full");
+        }));
+        Assert.Equal(1, calls);
+        Assert.Empty(Directory.GetFiles(tmp.PathName));
+    }
+
+    [Fact]
+    public void Name_collision_retries_with_next_name_without_overwriting()
+    {
+        using var tmp = new TempFolder();
+        var existing = tmp.File("a.jpg");
+        File.WriteAllText(existing, "original");
+        int picks = 0;
+        // First pick returns a name that already exists (simulating a race), then the real next free name.
+        var path = PhotoConverter.WriteUnique(tmp.PathName, "a", ".jpg", fs => fs.WriteByte(7),
+            (f, b, e) => picks++ == 0 ? existing : OutputNaming.UniquePath(f, b, e));
+        Assert.EndsWith("a (2).jpg", path);
+        Assert.Equal("original", File.ReadAllText(existing));
+        Assert.Equal(new byte[] { 7 }, File.ReadAllBytes(path));
+        Assert.Equal(2, picks);
+    }
+
     [SkippableFact]
     public void Converts_real_heic_sample()
     {

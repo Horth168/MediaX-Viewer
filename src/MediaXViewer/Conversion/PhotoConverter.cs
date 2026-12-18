@@ -1,3 +1,4 @@
+using MediaXViewer.Core;
 using System.Globalization;
 using ImageMagick;
 using ImageMagick.Formats;
@@ -80,10 +81,17 @@ public static class PhotoConverter
 
             Directory.CreateDirectory(outputFolder);
             var baseName = Path.GetFileNameWithoutExtension(source);
-            var output = WriteUnique(outputFolder, baseName, options.Extension, buffer);
+            var output = WriteUnique(outputFolder, baseName, options.Extension, fs => { buffer.Position = 0; buffer.CopyTo(fs); });
 
-            var stamp = ParseExifDate(dateText) ?? File.GetLastWriteTime(source);
-            File.SetLastWriteTime(output, stamp);
+            try
+            {
+                File.SetLastWriteTime(output, ParseExifDate(dateText) ?? File.GetLastWriteTime(source));
+            }
+            catch (Exception ex)
+            {
+                // The converted file is complete and valid; a timestamp problem must not report failure.
+                Log.Warn($"Could not set the file date of {output}: {ex.Message}");
+            }
             return new ConvertResult(source, output, null);
         }
         catch (OperationCanceledException)
@@ -96,23 +104,41 @@ public static class PhotoConverter
         }
     }
 
-    private static string WriteUnique(string folder, string baseName, string extension, MemoryStream data)
+    private const int MaxNameAttempts = 1000;
+
+    /// <summary>
+    /// Creates a new file (never overwriting) at the first free name and writes it. Only "already exists"
+    /// triggers a retry with the next name; a failure while writing deletes the partial file and rethrows.
+    /// </summary>
+    internal static string WriteUnique(string folder, string baseName, string extension, Action<Stream> write,
+        Func<string, string, string, string>? pickPath = null)
     {
-        while (true)
+        pickPath ??= OutputNaming.UniquePath;
+        for (int attempt = 0; attempt < MaxNameAttempts; attempt++)
         {
-            var path = OutputNaming.UniquePath(folder, baseName, extension);
+            var path = pickPath(folder, baseName, extension);
+            FileStream fs;
             try
             {
-                using var fs = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-                data.Position = 0;
-                data.CopyTo(fs);
-                return path;
+                fs = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
             }
             catch (IOException) when (File.Exists(path))
             {
-                // Someone created it between the check and the write: pick the next free name.
+                continue; // appeared between the check and the create: take the next free name
+            }
+
+            try
+            {
+                using (fs) write(fs);
+                return path;
+            }
+            catch
+            {
+                try { File.Delete(path); } catch (Exception) { }
+                throw;
             }
         }
+        throw new IOException("Could not find a free output file name.");
     }
 
     private static bool IsSrgb(IColorProfile profile)
