@@ -15,8 +15,8 @@
     <RootNamespace>MediaXViewer</RootNamespace>
     <ApplicationIcon>..\..\assets\MediaXViewer.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.0.0</Version>
-    <FileVersion>1.0.0.0</FileVersion>
+    <Version>1.0.1</Version>
+    <FileVersion>1.0.1.0</FileVersion>
     <Product>MediaX Viewer</Product>
     <Company>MediaX Viewer contributors</Company>
     <Description>MediaX Viewer - universal photo, video and audio viewer for Windows</Description>
@@ -33,6 +33,10 @@
     <Resource Include="..\..\assets\MediaXViewer-256.png" Link="Assets\MediaXViewer-256.png" />
     <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- File Explorer icons for photo / video / audio files (see assets/generate-file-icons.ps1) -->
+    <None Include="..\..\assets\FilePhoto.ico" Link="icons\FilePhoto.ico" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\assets\FileVideo.ico" Link="icons\FileVideo.ico" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\assets\FileAudio.ico" Link="icons\FileAudio.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

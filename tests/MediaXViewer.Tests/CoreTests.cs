@@ -65,6 +65,65 @@ public class MediaFormatsTests
         }
     }
 
+    [Theory]
+    [InlineData("Image", "FilePhoto.ico")]
+    [InlineData("Video", "FileVideo.ico")]
+    [InlineData("Audio", "FileAudio.ico")]
+    public void Each_media_kind_has_its_own_file_icon(string progIdKind, string icon)
+    {
+        // Explorer shows these icons when it has no thumbnail, so photos and videos must differ.
+        var iss = File.ReadAllText(FindRepoFile(Path.Combine("installer", "MediaXViewer.iss")));
+        Assert.Contains($@"MediaXViewer.{progIdKind}\DefaultIcon""; ValueType: string; ValueName: """"; ValueData: """"""{{app}}\icons\{icon}"""",0""", iss);
+        var file = FindRepoFile(Path.Combine("assets", icon));
+        var bytes = File.ReadAllBytes(file);
+        Assert.Equal(new byte[] { 0, 0, 1, 0 }, bytes[..4]);        // ICO header
+        Assert.True(BitConverter.ToUInt16(bytes, 4) >= 4);           // several sizes, 16 to 256 px
+    }
+
+    [Fact]
+    public void Portable_registration_gets_kind_specific_icons_only_for_this_exe()
+    {
+        using var tmp = new TempFolder();
+        var exe = Path.Combine(tmp.PathName, "MediaXViewer.exe");
+        Directory.CreateDirectory(Path.Combine(tmp.PathName, "icons"));
+        foreach (var n in new[] { "FilePhoto.ico", "FileVideo.ico", "FileAudio.ico" })
+            File.WriteAllBytes(Path.Combine(tmp.PathName, "icons", n), new byte[] { 0, 0, 1, 0 });
+
+        var root = @"Software\MediaXViewerTests\" + Guid.NewGuid().ToString("N");
+        try
+        {
+            using var classes = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(root);
+            void Reg(string id, string target)
+            {
+                using var k = classes.CreateSubKey(id);
+                using (var c = k.CreateSubKey(@"shell\open\command")) c.SetValue("", $"\"{target}\" \"%1\"");
+                using (var d = k.CreateSubKey("DefaultIcon")) d.SetValue("", $"\"{target}\",0");
+            }
+            Reg("MediaXViewer.Image", exe);
+            Reg("MediaXViewer.Video", exe);
+            Reg("MediaXViewer.Audio", @"C:\Elsewhere\MediaXViewer.exe");   // another copy: leave alone
+
+            Assert.True(MediaXViewer.Services.WindowsIntegration.RefreshFileIcons(classes, exe));
+            string Icon(string id) => (string)classes.OpenSubKey(id + @"\DefaultIcon")!.GetValue("")!;
+            Assert.EndsWith(@"icons\FilePhoto.ico"",0", Icon("MediaXViewer.Image"));
+            Assert.EndsWith(@"icons\FileVideo.ico"",0", Icon("MediaXViewer.Video"));
+            Assert.Equal(@"""C:\Elsewhere\MediaXViewer.exe"",0", Icon("MediaXViewer.Audio"));
+            Assert.False(MediaXViewer.Services.WindowsIntegration.RefreshFileIcons(classes, exe));   // already current
+        }
+        finally
+        {
+            Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(@"Software\MediaXViewerTests", false);
+        }
+    }
+
+    [Fact]
+    public void File_icons_are_different_from_each_other()
+    {
+        var hashes = new[] { "FilePhoto.ico", "FileVideo.ico", "FileAudio.ico" }
+            .Select(n => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(FindRepoFile(Path.Combine("assets", n))))));
+        Assert.Equal(3, hashes.Distinct().Count());
+    }
+
     internal static string FindRepoFile(string relative)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1 (2026-12-18)
+
+- **Different File Explorer icons for photos, videos and music.** Files opened with MediaX Viewer used to show the app icon, so HEIC photos and MOV videos looked identical. Photos now show a green PHOTO icon, videos a red VIDEO icon and music an orange AUDIO icon.
+- A portable copy registered through Settings updates these icons by itself the next time it starts. Your default-app choices are kept.
+- Fixed: selecting three or more files in File Explorer and opening them sometimes showed the whole folder instead of just the selected files.
+
 ## 1.0.0 (2026-12-18)
 
 First release.

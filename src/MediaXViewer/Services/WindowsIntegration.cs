@@ -77,19 +77,21 @@ public static class WindowsIntegration
         var icon = $"\"{exe}\",0";
         var cu = Registry.CurrentUser;
 
-        void ProgId(string id, string friendly)
+        void ProgId(string id, string friendly, string iconFile)
         {
             using var k = cu.CreateSubKey($@"Software\Classes\{id}");
             k.SetValue("", friendly);
             k.SetValue("FriendlyTypeName", friendly);
-            using (var di = k.CreateSubKey("DefaultIcon")) di.SetValue("", icon);
+            // Separate photo / video / audio icons so File Explorer shows which is which.
+            var fileIcon = Path.Combine(Path.GetDirectoryName(exe) ?? AppContext.BaseDirectory, "icons", iconFile);
+            using (var di = k.CreateSubKey("DefaultIcon")) di.SetValue("", File.Exists(fileIcon) ? $"\"{fileIcon}\",0" : icon);
             using (var cmd = k.CreateSubKey(@"shell\open\command")) cmd.SetValue("", command);
             using (var open = k.CreateSubKey(@"shell\open")) open.SetValue("FriendlyAppName", RegisteredAppName);
         }
 
-        ProgId(ImageProgId, "MediaX Viewer Image");
-        ProgId(VideoProgId, "MediaX Viewer Video");
-        ProgId(AudioProgId, "MediaX Viewer Audio");
+        ProgId(ImageProgId, "MediaX Viewer Image", "FilePhoto.ico");
+        ProgId(VideoProgId, "MediaX Viewer Video", "FileVideo.ico");
+        ProgId(AudioProgId, "MediaX Viewer Audio", "FileAudio.ico");
 
         using (var app = cu.CreateSubKey($@"Software\Classes\Applications\{ExeName}"))
         {
@@ -147,6 +149,58 @@ public static class WindowsIntegration
             reg?.DeleteValue(RegisteredAppName, false);
         }
         NotifyAssociationsChanged();
+    }
+
+    /// <summary>
+    /// Keeps the photo / video / audio file icons up to date for a per-user (portable) registration
+    /// that points at this executable, e.g. after unzipping a newer portable build over an older one.
+    /// Only MediaX Viewer's own ProgID keys are touched, never defaults or UserChoice.
+    /// </summary>
+    public static void RefreshOwnFileIcons()
+    {
+        try
+        {
+            var exe = Environment.ProcessPath;
+            if (exe is null) return;
+            using var classes = Registry.CurrentUser.OpenSubKey(@"Software\Classes", writable: true);
+            if (classes is not null && RefreshFileIcons(classes, exe))
+            {
+                Log.Info("Updated file type icons");
+                NotifyAssociationsChanged();
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("Could not refresh file icons: " + ex.Message);
+        }
+    }
+
+    /// <summary>Returns true if any DefaultIcon value was changed.</summary>
+    internal static bool RefreshFileIcons(RegistryKey classes, string exe)
+    {
+        var iconDir = Path.Combine(Path.GetDirectoryName(exe) ?? "", "icons");
+        var changed = false;
+        foreach (var (id, file) in new[] { (ImageProgId, "FilePhoto.ico"), (VideoProgId, "FileVideo.ico"), (AudioProgId, "FileAudio.ico") })
+        {
+            using var progId = classes.OpenSubKey(id, writable: true);
+            if (progId is null) continue;
+            using (var cmd = progId.OpenSubKey(@"shell\open\command"))
+            {
+                // Only a registration that launches this very executable is ours to update.
+                if (cmd?.GetValue("") is not string command
+                    || !command.Contains("\"" + exe + "\"", StringComparison.OrdinalIgnoreCase)) continue;
+            }
+            var iconFile = Path.Combine(iconDir, file);
+            if (!File.Exists(iconFile)) continue;
+            var wanted = $"\"{iconFile}\",0";
+            using var di = progId.CreateSubKey("DefaultIcon");
+            if (!string.Equals(di.GetValue("") as string, wanted, StringComparison.OrdinalIgnoreCase))
+            {
+                di.SetValue("", wanted);
+                changed = true;
+            }
+        }
+        return changed;
     }
 
     [DllImport("shell32.dll")]

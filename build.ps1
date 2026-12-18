@@ -7,7 +7,7 @@
   powershell -ExecutionPolicy Bypass -File build.ps1 -Version 1.0.1 -SkipTests
 #>
 param(
-    [string]$Version = '1.0.0',
+    [string]$Version = '1.0.1',
     [switch]$SkipTests,
     [switch]$SkipInstaller,
     [string]$Iscc = $env:ISCC
@@ -41,7 +41,8 @@ if ($gen.ExitCode -ne 0) { throw 'Plugin cache generation failed' }
 
 # Sanity checks: the bundled decoders must be present.
 $required = @('MediaXViewer.exe', 'libvlc\win-x64\libvlc.dll', 'libvlc\win-x64\libvlccore.dll', 'libvlc\win-x64\plugins\plugins.dat',
-              'libvlc\win-x64\plugins\codec\libavcodec_plugin.dll', 'Magick.Native-Q8-x64.dll', 'THIRD-PARTY-NOTICES.md', 'LICENSE.txt')
+              'libvlc\win-x64\plugins\codec\libavcodec_plugin.dll', 'Magick.Native-Q8-x64.dll', 'THIRD-PARTY-NOTICES.md', 'LICENSE.txt',
+              'icons\FilePhoto.ico', 'icons\FileVideo.ico', 'icons\FileAudio.ico')
 foreach ($r in $required) {
     if (-not (Test-Path (Join-Path $publish $r))) { throw "Missing from publish output: $r" }
 }

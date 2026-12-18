@@ -5,7 +5,7 @@
 #define MyAppExe "MediaXViewer.exe"
 #define MyAppUrl "https://github.com/Horth168/MediaX-Viewer"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.0"
+  #define MyAppVersion "1.0.1"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\artifacts\publish"
@@ -64,19 +64,19 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExe}"; Tasks: deskto
 ; ---- ProgIDs (one per media kind)
 Root: HKA; Subkey: "Software\Classes\MediaXViewer.Image"; ValueType: string; ValueName: ""; ValueData: "MediaX Viewer Image"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\MediaXViewer.Image"; ValueType: string; ValueName: "FriendlyTypeName"; ValueData: "MediaX Viewer Image"
-Root: HKA; Subkey: "Software\Classes\MediaXViewer.Image\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExe}"",0"
+Root: HKA; Subkey: "Software\Classes\MediaXViewer.Image\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\icons\FilePhoto.ico"",0"
 Root: HKA; Subkey: "Software\Classes\MediaXViewer.Image\shell\open"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "{#MyAppName}"
 Root: HKA; Subkey: "Software\Classes\MediaXViewer.Image\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExe}"" ""%1"""
 
 Root: HKA; Subkey: "Software\Classes\MediaXViewer.Video"; ValueType: string; ValueName: ""; ValueData: "MediaX Viewer Video"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\MediaXViewer.Video"; ValueType: string; ValueName: "FriendlyTypeName"; ValueData: "MediaX Viewer Video"
-Root: HKA; Subkey: "Software\Classes\MediaXViewer.Video\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExe}"",0"
+Root: HKA; Subkey: "Software\Classes\MediaXViewer.Video\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\icons\FileVideo.ico"",0"
 Root: HKA; Subkey: "Software\Classes\MediaXViewer.Video\shell\open"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "{#MyAppName}"
 Root: HKA; Subkey: "Software\Classes\MediaXViewer.Video\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExe}"" ""%1"""
 
 Root: HKA; Subkey: "Software\Classes\MediaXViewer.Audio"; ValueType: string; ValueName: ""; ValueData: "MediaX Viewer Audio"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\MediaXViewer.Audio"; ValueType: string; ValueName: "FriendlyTypeName"; ValueData: "MediaX Viewer Audio"
-Root: HKA; Subkey: "Software\Classes\MediaXViewer.Audio\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExe}"",0"
+Root: HKA; Subkey: "Software\Classes\MediaXViewer.Audio\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\icons\FileAudio.ico"",0"
 Root: HKA; Subkey: "Software\Classes\MediaXViewer.Audio\shell\open"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "{#MyAppName}"
 Root: HKA; Subkey: "Software\Classes\MediaXViewer.Audio\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExe}"" ""%1"""
 
