@@ -19,6 +19,8 @@ A fast, native Windows 10/11 viewer for **photos, videos and music**. Double-cli
 - **Windows 11:** the item is under **Show more options** in the right-click menu.
 - **Photos on a plugged-in iPhone** can't be converted directly. Copy them to the PC first, then convert.
 - **Location is removed by default.** The copies keep only the date taken and the camera make and model. You can choose to keep location in the Convert window.
+- **Transparent photos** (some WebP files) get a white background in the JPG.
+- **Portable ZIP:** the right-click item appears once you use **Settings → Windows integration → Register for my account (portable)**. If you registered a 1.0.x portable copy and unzip 1.1.0 into the same folder, the item is added by itself when it starts.
 
 ![Convert window](docs/screenshots/convert-window.png)
 
@@ -53,7 +55,7 @@ Requirements: Windows 10 or Windows 11, 64-bit (x64). The .NET runtime is bundle
 
 ### Uninstall
 
-Go to **Settings → Apps → MediaX Viewer → Uninstall** (or Control Panel). This removes the program, its registrations, its thumbnail cache, logs and settings. Your photos, videos and music are never touched, and neither are other apps' file associations.
+Go to **Settings → Apps → MediaX Viewer → Uninstall** (or Control Panel). This removes the program, its registrations (including the **Convert to JPG** right-click item), its thumbnail cache, logs and settings. Your photos, videos and music are never touched, and neither are other apps' file associations.
 
 ## Making MediaX Viewer the default app
 

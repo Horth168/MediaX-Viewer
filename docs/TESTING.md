@@ -41,7 +41,8 @@ Run against `MediaXViewer-Setup.exe` installed per-user (`/CURRENTUSER`) into a 
 | # | Scenario | Result |
 |---|----------|--------|
 | 11 | 200 photos (3 HEIC + 197 WebP) selected through the shell (`Items().InvokeVerbEx('MediaXViewer.ConvertJpg')`) | ✅ Pass: exactly one new MediaXViewer process, 200 JPGs in `Converted`, the process exits by itself, originals unchanged (hashes) |
-| 12 | Silent uninstall | ⚠ Mostly passed: verb and CLSID keys gone, `UserChoice` for .heic .webp .jpg .mov byte-identical, the other install untouched. The empty `SystemFileAssociations\<ext>\shell` parent keys for .avif .heic .heif .webp were left behind and had to be removed by hand. Known issue |
+| 12 | Silent uninstall | ✅ Pass (re-checked after the fix): verb and CLSID keys gone, and the empty `SystemFileAssociations\<ext>` and `<ext>\shell` parent keys for .avif .heic .heif .webp are removed too (the `HKCU\Software\Classes\SystemFileAssociations` export is byte-identical to the one taken before installing). `UserChoice` for .heic .webp .jpg .mov byte-identical, the other install untouched |
+| 13 | 3 HEIC + 20 WebP, one of them transparent, through the shell as in test 11 | ✅ Pass: one new MediaXViewer process that exits by itself, 23 JPGs; the transparent WebP's JPG has a white background (corner pixels 255,255,255) |
 
 ## Not tested yet (please help!)
 
