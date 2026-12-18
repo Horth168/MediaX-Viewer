@@ -63,6 +63,7 @@
                             </TextBlock>
                         </Button>
                         <Button Style="{StaticResource IconButton}" Content="&#xE7AD;" ToolTip="Rotate right (Ctrl+R)" Click="RotateRight_Click"/>
+                        <Button Style="{StaticResource IconButton}" Content="&#xE8AB;" ToolTip="Convert photo (Ctrl+E)" Click="Convert_Click"/>
                         <Border Width="1" Height="20" Margin="6,0" Background="{DynamicResource BorderBrush}"/>
                     </StackPanel>
                     <Button x:Name="SortButton" Style="{StaticResource IconButton}" Content="&#xE8CB;" ToolTip="Sort" Click="Sort_Click"/>

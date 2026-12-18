@@ -10,6 +10,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using LibVLCSharp.Shared;
 using MediaPlayer = LibVLCSharp.Shared.MediaPlayer;
+using MediaXViewer.Conversion;
 using MediaXViewer.Core;
 using MediaXViewer.Imaging;
 using MediaXViewer.Media;
@@ -735,6 +736,18 @@ public partial class MainWindow : Window
     private void RotateLeft_Click(object sender, RoutedEventArgs e) => ImageView.Rotate(-90);
     private void RotateRight_Click(object sender, RoutedEventArgs e) => ImageView.Rotate(90);
 
+    private void Convert_Click(object sender, RoutedEventArgs e)
+    {
+        // Photos only: the button lives in the image tools, and the shortcut is ignored for video/audio.
+        if (_current is not { IsImage: true } current) return;
+        var photos = _items.Where(i => i.IsImage).Select(i => i.Path).ToList();
+        var dlg = new ConvertWindow(_settings.Convert, photos.Count) { Owner = this };
+        if (dlg.ShowDialog() != true) return;
+        _settings.Save(); // remember the last-used choices
+        var files = dlg.AllPhotos ? photos : new List<string> { current.Path };
+        new ConvertProgressWindow(files, dlg.Options) { Owner = this }.Show();
+    }
+
     // ================================================================ commands
 
     private void Prev_Click(object sender, RoutedEventArgs e) => Navigate(-1);
@@ -949,6 +962,7 @@ public partial class MainWindow : Window
             case Key.L when ctrl: ImageView.Rotate(-90); break;
             case Key.R when ctrl && shift: ImageView.Rotate(-90); break;
             case Key.R when ctrl: ImageView.Rotate(90); break;
+            case Key.E when ctrl && !shift: Convert_Click(this, e); break;
             case Key.Up when media: ChangeVolume(5); break;
             case Key.Down when media: ChangeVolume(-5); break;
             case Key.M when media: ToggleMute(); break;

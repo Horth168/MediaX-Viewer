@@ -1,0 +1,78 @@
+<Window x:Class="MediaXViewer.Conversion.ConvertWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Convert — MediaX Viewer" Width="500" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Icon="pack://application:,,,/Assets/MediaXViewer.ico"
+        Background="{DynamicResource WindowBackgroundBrush}" Foreground="{DynamicResource TextBrush}"
+        FontFamily="{StaticResource UiFont}" FontSize="13" UseLayoutRounding="True">
+    <Window.Resources>
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Margin" Value="0,14,0,6"/>
+        </Style>
+    </Window.Resources>
+    <StackPanel Margin="24,18,24,20">
+        <TextBlock Text="Convert photos" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold"/>
+
+        <TextBlock Text="Format" Style="{StaticResource Label}"/>
+        <WrapPanel>
+            <RadioButton x:Name="FormatJpg" GroupName="format" Style="{StaticResource ChoiceRadio}" Content="JPG" Checked="Format_Changed"/>
+            <RadioButton x:Name="FormatPng" GroupName="format" Style="{StaticResource ChoiceRadio}" Content="PNG" Checked="Format_Changed"/>
+        </WrapPanel>
+
+        <TextBlock Text="Size" Style="{StaticResource Label}"/>
+        <WrapPanel>
+            <RadioButton x:Name="SizeTelegram" GroupName="size" Style="{StaticResource ChoiceRadio}" Content="Telegram (2560 px)" Checked="Size_Changed"/>
+            <RadioButton x:Name="SizeFull" GroupName="size" Style="{StaticResource ChoiceRadio}" Content="Full size" Checked="Size_Changed"/>
+            <RadioButton x:Name="SizeCustom" GroupName="size" Style="{StaticResource ChoiceRadio}" Content="Custom long side" Checked="Size_Changed"/>
+        </WrapPanel>
+        <StackPanel x:Name="CustomPanel" Orientation="Horizontal" Margin="0,6,0,0">
+            <TextBox x:Name="CustomSide" Width="80" Padding="6,3" MaxLength="5"/>
+            <TextBlock Text="px (320–16384)" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+        </StackPanel>
+
+        <Grid x:Name="QualityRow">
+            <StackPanel>
+                <TextBlock Style="{StaticResource Label}" Text="Quality"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="44"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider x:Name="QualitySlider" Style="{StaticResource FluentSlider}" Minimum="50" Maximum="100"
+                            TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="{Binding Value, ElementName=QualitySlider, StringFormat={}{0:0}}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                </Grid>
+            </StackPanel>
+        </Grid>
+
+        <CheckBox x:Name="RemoveLocation" Style="{StaticResource ToggleSwitch}" Content="Remove location (GPS) from the copies" Margin="0,16,0,0"/>
+
+        <TextBlock Text="Save to" Style="{StaticResource Label}"/>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="FolderText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            <Button Grid.Column="1" Style="{StaticResource TextButton}" Content="Choose…" Margin="8,0,0,0" Click="ChooseFolder_Click"/>
+            <Button x:Name="ResetFolder" Grid.Column="2" Style="{StaticResource TextButton}" Content="Reset" Margin="4,0,0,0" Click="ResetFolder_Click"/>
+        </Grid>
+
+        <TextBlock Text="Photos" Style="{StaticResource Label}"/>
+        <WrapPanel>
+            <RadioButton x:Name="ScopeThis" GroupName="scope" Style="{StaticResource ChoiceRadio}" Content="This photo"/>
+            <RadioButton x:Name="ScopeAll" GroupName="scope" Style="{StaticResource ChoiceRadio}"/>
+        </WrapPanel>
+
+        <TextBlock x:Name="ErrorText" Foreground="#E5484D" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed"/>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button Style="{StaticResource TextButton}" Content="Cancel" MinWidth="88" IsCancel="True" Margin="0,0,8,0"/>
+            <Button Style="{StaticResource AccentButton}" Content="Convert" MinWidth="96" IsDefault="True" Click="Convert_Click"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

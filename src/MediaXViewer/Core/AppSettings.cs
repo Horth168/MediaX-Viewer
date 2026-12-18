@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using MediaXViewer.Conversion;
 
 namespace MediaXViewer.Core;
 
@@ -20,8 +21,23 @@ public enum ZoomBehavior
     OriginalSize,
 }
 
+/// <summary>Last-used choices of the viewer's Convert window. Defaults equal the Telegram preset.</summary>
+public sealed class ConvertSettings
+{
+    public OutputFormat Format { get; set; } = OutputFormat.Jpeg;
+    public int? MaxLongSide { get; set; } = 2560;
+    public int Quality { get; set; } = 85;
+    public bool RemoveLocation { get; set; } = true;
+    public string? OutputFolder { get; set; }
+    public bool AllPhotos { get; set; }
+
+    public ConvertOptions ToOptions() => new(Format, MaxLongSide, Quality, RemoveLocation, OutputFolder);
+}
+
 public sealed class AppSettings
 {
+    public ConvertSettings Convert { get; set; } = new();
+
     public ThemeMode Theme { get; set; } = ThemeMode.System;
     public ZoomBehavior DefaultZoom { get; set; } = ZoomBehavior.ShrinkToFit;
     public bool RememberWindow { get; set; } = true;

@@ -450,6 +450,32 @@ public class SettingsTests
     }
 
     [Fact]
+    public void Convert_settings_default_to_telegram_preset()
+    {
+        Assert.Equal(MediaXViewer.Conversion.ConvertOptions.Telegram, new AppSettings().Convert.ToOptions());
+        Assert.False(new AppSettings().Convert.AllPhotos);
+    }
+
+    [Fact]
+    public void Convert_settings_round_trip()
+    {
+        using var tmp = new TempFolder();
+        var file = tmp.File("settings.json");
+        var s = new AppSettings();
+        s.Convert.Format = MediaXViewer.Conversion.OutputFormat.Png;
+        s.Convert.MaxLongSide = null;
+        s.Convert.RemoveLocation = false;
+        s.Convert.AllPhotos = true;
+        s.Save(file);
+        var o = AppSettings.Load(file).Convert;
+        Assert.Equal(MediaXViewer.Conversion.OutputFormat.Png, o.Format);
+        Assert.Null(o.MaxLongSide);
+        Assert.False(o.RemoveLocation);
+        Assert.True(o.AllPhotos);
+        Assert.Equal(new MediaXViewer.Conversion.ConvertOptions(MediaXViewer.Conversion.OutputFormat.Png, null, 85, false, null), o.ToOptions());
+    }
+
+    [Fact]
     public void Thumbnail_cache_key_changes_when_file_changes()
     {
         var t = new DateTime(2024, 5, 1);
