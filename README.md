@@ -2,11 +2,15 @@
 
 A fast, native Windows 10/11 viewer for **photos, videos and music**. Double-click a file in File Explorer, or right-click it and choose **Open with → MediaX Viewer**, and it opens in a clean, modern window. iPhone **HEIC** photos and **MOV** videos work out of the box, with no codec packs and no other media player needed.
 
-![Photo viewer with the thumbnail strip](docs/screenshots/photo-viewer.png)
+![MediaX Viewer: browsing photos, then right-click › Convert to JPG on 40 iPhone photos](docs/screenshots/demo.gif)
+
+**[⬇ Download MediaXViewer-Setup.exe](https://github.com/Horth168/MediaX-Viewer/releases/latest)**: free, no account, no ads. Windows 10 and 11.
 
 ## Features
 
 **Photos**: fit to window or 100 %, zoom with the mouse wheel / `+` `-` `0` `1`, drag to pan, double-click to toggle fit and 100 %, rotate, animated GIF/WebP playback, automatic EXIF orientation, and an info panel with resolution, file size, camera, lens, exposure, date taken and GPS.
+
+![Photo viewer with the info panel and thumbnail strip](docs/screenshots/photo-viewer.jpg)
 
 **Videos**: play/pause, a seek bar, ±10 s, volume and mute, speeds from 0.25× to 2×, loop, fullscreen with auto-hiding controls, and details for codec (H.264, HEVC…), resolution (4K…), frame rate and audio. Hardware-accelerated decoding is used when the GPU supports it.
 
