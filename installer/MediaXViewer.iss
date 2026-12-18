@@ -101,6 +101,26 @@ Root: HKA; Subkey: "Software\Classes\Directory\shell\MediaXViewer.Browse"; Value
 Root: HKA; Subkey: "Software\Classes\Directory\shell\MediaXViewer.Browse"; ValueType: string; ValueName: "Icon"; ValueData: """{app}\{#MyAppExe}"",0"; Tasks: folderverb
 Root: HKA; Subkey: "Software\Classes\Directory\shell\MediaXViewer.Browse\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExe}"" ""%1"""; Tasks: folderverb
 
+; ---- "Convert to JPG" verb for the HEIC family (DropTarget COM server hosted by the exe)
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.heic\shell\MediaXViewer.ConvertJpg"; ValueType: string; ValueName: ""; ValueData: "Convert to JPG"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.heic\shell\MediaXViewer.ConvertJpg"; ValueType: string; ValueName: "Icon"; ValueData: """{app}\{#MyAppExe}"",0"
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.heic\shell\MediaXViewer.ConvertJpg"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.heic\shell\MediaXViewer.ConvertJpg\DropTarget"; ValueType: string; ValueName: "CLSID"; ValueData: "{{6B1E8F3A-9C2D-4E7B-A5F1-3D8C0E2B7A94}"
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.heif\shell\MediaXViewer.ConvertJpg"; ValueType: string; ValueName: ""; ValueData: "Convert to JPG"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.heif\shell\MediaXViewer.ConvertJpg"; ValueType: string; ValueName: "Icon"; ValueData: """{app}\{#MyAppExe}"",0"
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.heif\shell\MediaXViewer.ConvertJpg"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.heif\shell\MediaXViewer.ConvertJpg\DropTarget"; ValueType: string; ValueName: "CLSID"; ValueData: "{{6B1E8F3A-9C2D-4E7B-A5F1-3D8C0E2B7A94}"
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.avif\shell\MediaXViewer.ConvertJpg"; ValueType: string; ValueName: ""; ValueData: "Convert to JPG"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.avif\shell\MediaXViewer.ConvertJpg"; ValueType: string; ValueName: "Icon"; ValueData: """{app}\{#MyAppExe}"",0"
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.avif\shell\MediaXViewer.ConvertJpg"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.avif\shell\MediaXViewer.ConvertJpg\DropTarget"; ValueType: string; ValueName: "CLSID"; ValueData: "{{6B1E8F3A-9C2D-4E7B-A5F1-3D8C0E2B7A94}"
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.webp\shell\MediaXViewer.ConvertJpg"; ValueType: string; ValueName: ""; ValueData: "Convert to JPG"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.webp\shell\MediaXViewer.ConvertJpg"; ValueType: string; ValueName: "Icon"; ValueData: """{app}\{#MyAppExe}"",0"
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.webp\shell\MediaXViewer.ConvertJpg"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.webp\shell\MediaXViewer.ConvertJpg\DropTarget"; ValueType: string; ValueName: "CLSID"; ValueData: "{{6B1E8F3A-9C2D-4E7B-A5F1-3D8C0E2B7A94}"
+Root: HKA; Subkey: "Software\Classes\CLSID\{{6B1E8F3A-9C2D-4E7B-A5F1-3D8C0E2B7A94}"; ValueType: string; ValueName: ""; ValueData: "MediaX Viewer Convert"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\CLSID\{{6B1E8F3A-9C2D-4E7B-A5F1-3D8C0E2B7A94}\LocalServer32"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExe}"" -Embedding"
+
 #include "associations.iss"
 
 [Run]

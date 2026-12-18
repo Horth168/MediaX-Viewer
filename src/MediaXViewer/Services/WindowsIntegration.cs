@@ -122,6 +122,8 @@ public static class WindowsIntegration
             reg.SetValue(RegisteredAppName, $@"Software\{AppKeyName}\Capabilities");
         }
 
+        RegisterConvertVerb(cu, exe);
+
         NotifyAssociationsChanged();
     }
 
@@ -185,8 +187,47 @@ public static class WindowsIntegration
         return exeEnd > 0 ? command[..(exeEnd + 4)] : null;
     }
 
+    public const string ConvertVerb = "MediaXViewer.ConvertJpg";
+    public static readonly Guid ConvertDropTargetClsid = new("6B1E8F3A-9C2D-4E7B-A5F1-3D8C0E2B7A94");
+    private static string ConvertClsidKey => $@"Software\Classes\CLSID\{{{ConvertDropTargetClsid.ToString().ToUpperInvariant()}}}";
+
+    /// <summary>
+    /// Registers the "Convert to JPG" verb for the HEIC family. It uses a DropTarget handler (served by
+    /// the exe via LocalServer32) so a multi-selection arrives as one call. Extension defaults and
+    /// UserChoice are never touched.
+    /// </summary>
+    internal static void RegisterConvertVerb(RegistryKey root, string exe)
+    {
+        var clsid = "{" + ConvertDropTargetClsid.ToString().ToUpperInvariant() + "}";
+        foreach (var ext in Conversion.ConvertJob.VerbExtensions)
+        {
+            using var verb = root.CreateSubKey($@"Software\Classes\SystemFileAssociations\{ext}\shell\{ConvertVerb}");
+            verb.SetValue("", "Convert to JPG");
+            verb.SetValue("Icon", $"\"{exe}\",0");
+            verb.SetValue("MultiSelectModel", "Player");
+            using var dt = verb.CreateSubKey("DropTarget");
+            dt.SetValue("CLSID", clsid);
+        }
+        using (var k = root.CreateSubKey(ConvertClsidKey))
+        {
+            k.SetValue("", "MediaX Viewer Convert");
+            using var ls = k.CreateSubKey("LocalServer32");
+            ls.SetValue("", $"\"{exe}\" -Embedding");
+        }
+    }
+
+    internal static void UnregisterConvertVerb(RegistryKey root)
+    {
+        foreach (var ext in Conversion.ConvertJob.VerbExtensions)
+        {
+            root.DeleteSubKeyTree($@"Software\Classes\SystemFileAssociations\{ext}\shell\{ConvertVerb}", false);
+        }
+        root.DeleteSubKeyTree(ConvertClsidKey, false);
+    }
+
     private static void Unregister(RegistryKey cu)
     {
+        UnregisterConvertVerb(cu);
         foreach (var id in new[] { ImageProgId, VideoProgId, AudioProgId })
         {
             cu.DeleteSubKeyTree($@"Software\Classes\{id}", false);

@@ -174,6 +174,90 @@ public class MediaFormatsTests
         }
     }
 
+    private const string ClsidText = "{6B1E8F3A-9C2D-4E7B-A5F1-3D8C0E2B7A94}";
+
+    [Fact]
+    public void Convert_verb_is_registered_for_heic_family_only()
+    {
+        var root = @"Software\MediaXViewerTests\" + Guid.NewGuid().ToString("N");
+        try
+        {
+            using var hive = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(root);
+            using (var h = hive.CreateSubKey(@"Software\Classes\.heic")) h.SetValue("", "Other.Heic");
+            MediaXViewer.Services.WindowsIntegration.RegisterConvertVerb(hive, @"C:\x\MediaXViewer.exe");
+
+            foreach (var ext in MediaXViewer.Conversion.ConvertJob.VerbExtensions)
+            {
+                using var verb = hive.OpenSubKey($@"Software\Classes\SystemFileAssociations\{ext}\shell\MediaXViewer.ConvertJpg")!;
+                Assert.Equal("Convert to JPG", verb.GetValue(""));
+                Assert.Equal("\"C:\\x\\MediaXViewer.exe\",0", verb.GetValue("Icon"));
+                Assert.Equal("Player", verb.GetValue("MultiSelectModel"));
+                using var dt = verb.OpenSubKey("DropTarget")!;
+                Assert.Equal(ClsidText, dt.GetValue("CLSID"));
+            }
+            Assert.Null(hive.OpenSubKey(@"Software\Classes\SystemFileAssociations\.jpg"));
+            using (var clsid = hive.OpenSubKey($@"Software\Classes\CLSID\{ClsidText}")!)
+            {
+                Assert.Equal("MediaX Viewer Convert", clsid.GetValue(""));
+                using var ls = clsid.OpenSubKey("LocalServer32")!;
+                Assert.Equal("\"C:\\x\\MediaXViewer.exe\" -Embedding", ls.GetValue(""));
+            }
+            using var heic = hive.OpenSubKey(@"Software\Classes\.heic")!;
+            Assert.Equal("Other.Heic", heic.GetValue(""));
+            Assert.Null(heic.OpenSubKey("UserChoice"));
+        }
+        finally
+        {
+            Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(@"Software\MediaXViewerTests", false);
+        }
+    }
+
+    [Fact]
+    public void Convert_verb_is_removed_with_registration()
+    {
+        var root = @"Software\MediaXViewerTests\" + Guid.NewGuid().ToString("N");
+        try
+        {
+            using var hive = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(root);
+            using (var s = hive.CreateSubKey(@"Software\Classes\SystemFileAssociations\.heic\shell\Other.Verb")) s.SetValue("", "keep");
+            MediaXViewer.Services.WindowsIntegration.RegisterConvertVerb(hive, @"C:\x\MediaXViewer.exe");
+            MediaXViewer.Services.WindowsIntegration.UnregisterConvertVerb(hive);
+
+            foreach (var ext in MediaXViewer.Conversion.ConvertJob.VerbExtensions)
+                Assert.Null(hive.OpenSubKey($@"Software\Classes\SystemFileAssociations\{ext}\shell\MediaXViewer.ConvertJpg"));
+            Assert.Null(hive.OpenSubKey($@"Software\Classes\CLSID\{ClsidText}"));
+            using var other = hive.OpenSubKey(@"Software\Classes\SystemFileAssociations\.heic\shell\Other.Verb")!;
+            Assert.Equal("keep", other.GetValue(""));
+        }
+        finally
+        {
+            Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(@"Software\MediaXViewerTests", false);
+        }
+    }
+
+    [Fact]
+    public void Stale_registration_cleanup_removes_convert_verb()
+    {
+        using var tmp = new TempFolder();
+        var root = @"Software\MediaXViewerTests\" + Guid.NewGuid().ToString("N");
+        try
+        {
+            using var hive = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(root);
+            var gone = Path.Combine(tmp.PathName, "deleted", "MediaXViewer.exe");
+            using (var c = hive.CreateSubKey(@"Software\Classes\MediaXViewer.Image\shell\open\command")) c.SetValue("", $"\"{gone}\" \"%1\"");
+            MediaXViewer.Services.WindowsIntegration.RegisterConvertVerb(hive, gone);
+
+            Assert.True(MediaXViewer.Services.WindowsIntegration.RemoveStaleRegistration(hive));
+            Assert.Null(hive.OpenSubKey($@"Software\Classes\CLSID\{ClsidText}"));
+            foreach (var ext in MediaXViewer.Conversion.ConvertJob.VerbExtensions)
+                Assert.Null(hive.OpenSubKey($@"Software\Classes\SystemFileAssociations\{ext}\shell\MediaXViewer.ConvertJpg"));
+        }
+        finally
+        {
+            Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(@"Software\MediaXViewerTests", false);
+        }
+    }
+
     [Fact]
     public void File_icons_are_different_from_each_other()
     {
