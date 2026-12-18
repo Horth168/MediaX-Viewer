@@ -236,6 +236,91 @@ public class MediaFormatsTests
     }
 
     [Fact]
+    public void Convert_verb_removal_deletes_empty_parents_but_keeps_others()
+    {
+        var root = @"Software\MediaXViewerTests\" + Guid.NewGuid().ToString("N");
+        try
+        {
+            using var hive = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(root);
+            const string sfa = @"Software\Classes\SystemFileAssociations";
+            // .webp\shell has another app's verb; .avif has a value of its own; .heic/.heif exist only because of us.
+            using (var s = hive.CreateSubKey($@"{sfa}\.webp\shell\Other.Verb")) s.SetValue("", "keep");
+            using (var a = hive.CreateSubKey($@"{sfa}\.avif")) a.SetValue("PerceivedType", "image");
+            using (var o = hive.CreateSubKey($@"{sfa}\.jpg\shell")) { }   // not ours: never touched
+
+            MediaXViewer.Services.WindowsIntegration.RegisterConvertVerb(hive, @"C:\x\MediaXViewer.exe");
+            MediaXViewer.Services.WindowsIntegration.UnregisterConvertVerb(hive);
+
+            Assert.Null(hive.OpenSubKey($@"{sfa}\.heic"));
+            Assert.Null(hive.OpenSubKey($@"{sfa}\.heif"));
+            using (var webp = hive.OpenSubKey($@"{sfa}\.webp\shell\Other.Verb")) Assert.Equal("keep", webp!.GetValue(""));
+            using (var avif = hive.OpenSubKey($@"{sfa}\.avif")) Assert.Equal("image", avif!.GetValue("PerceivedType"));
+            Assert.Null(hive.OpenSubKey($@"{sfa}\.avif\shell"));
+            Assert.NotNull(hive.OpenSubKey($@"{sfa}\.jpg\shell"));
+            Assert.NotNull(hive.OpenSubKey(sfa));
+        }
+        finally
+        {
+            Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(@"Software\MediaXViewerTests", false);
+        }
+    }
+
+    [Fact]
+    public void Portable_registration_from_1_0_gets_the_convert_verb()
+    {
+        var root = @"Software\MediaXViewerTests\" + Guid.NewGuid().ToString("N");
+        const string exe = @"C:\Portable\MediaXViewer.exe";
+        const string verbKey = @"Software\Classes\SystemFileAssociations\.heic\shell\MediaXViewer.ConvertJpg";
+        try
+        {
+            using var hive = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(root);
+            void ProgId(string target)
+            {
+                using var c = hive.CreateSubKey(@"Software\Classes\MediaXViewer.Image\shell\open\command");
+                c.SetValue("", $"\"{target}\" \"%1\"");
+            }
+
+            // No per-user ProgID (e.g. an all-users install): nothing is written.
+            Assert.False(MediaXViewer.Services.WindowsIntegration.EnsureConvertVerb(hive, exe));
+            Assert.Null(hive.OpenSubKey(@"Software\Classes"));
+
+            // A per-user ProgID for another copy: not ours to change.
+            ProgId(@"C:\Other\MediaXViewer.exe");
+            Assert.False(MediaXViewer.Services.WindowsIntegration.EnsureConvertVerb(hive, exe));
+            Assert.Null(hive.OpenSubKey(verbKey));
+            Assert.Null(hive.OpenSubKey($@"Software\Classes\CLSID\{ClsidText}"));
+
+            // A 1.0.x portable registration of this exe: the verb is added.
+            ProgId(exe);
+            Assert.True(MediaXViewer.Services.WindowsIntegration.EnsureConvertVerb(hive, exe));
+            foreach (var ext in MediaXViewer.Conversion.ConvertJob.VerbExtensions)
+            {
+                using var dt = hive.OpenSubKey($@"Software\Classes\SystemFileAssociations\{ext}\shell\MediaXViewer.ConvertJpg\DropTarget");
+                Assert.Equal(ClsidText, dt!.GetValue("CLSID"));
+            }
+            using (var ls = hive.OpenSubKey($@"Software\Classes\CLSID\{ClsidText}\LocalServer32"))
+                Assert.Equal($"\"{exe}\" -Embedding", ls!.GetValue(""));
+            Assert.False(MediaXViewer.Services.WindowsIntegration.EnsureConvertVerb(hive, exe));   // already current
+
+            // The COM server points at an older copy: re-pointed at this exe.
+            using (var ls = hive.CreateSubKey($@"Software\Classes\CLSID\{ClsidText}\LocalServer32"))
+                ls.SetValue("", @"""C:\Old\MediaXViewer.exe"" -Embedding");
+            Assert.True(MediaXViewer.Services.WindowsIntegration.EnsureConvertVerb(hive, exe));
+            using (var ls = hive.OpenSubKey($@"Software\Classes\CLSID\{ClsidText}\LocalServer32"))
+                Assert.Equal($"\"{exe}\" -Embedding", ls!.GetValue(""));
+
+            // One extension's verb was removed: restored.
+            hive.DeleteSubKeyTree(verbKey);
+            Assert.True(MediaXViewer.Services.WindowsIntegration.EnsureConvertVerb(hive, exe));
+            Assert.NotNull(hive.OpenSubKey(verbKey + @"\DropTarget"));
+        }
+        finally
+        {
+            Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(@"Software\MediaXViewerTests", false);
+        }
+    }
+
+    [Fact]
     public void Stale_registration_cleanup_removes_convert_verb()
     {
         using var tmp = new TempFolder();
@@ -454,6 +539,18 @@ public class SettingsTests
     {
         Assert.Equal(MediaXViewer.Conversion.ConvertOptions.Telegram, new AppSettings().Convert.ToOptions());
         Assert.False(new AppSettings().Convert.AllPhotos);
+    }
+
+    [Fact]
+    public void Null_convert_settings_fall_back_to_defaults()
+    {
+        using var tmp = new TempFolder();
+        var file = tmp.File("settings.json");
+        File.WriteAllText(file, "{ \"Theme\": \"Light\", \"Convert\": null }");
+        var loaded = AppSettings.Load(file);
+        Assert.Equal(ThemeMode.Light, loaded.Theme);
+        Assert.NotNull(loaded.Convert);
+        Assert.Equal(MediaXViewer.Conversion.ConvertOptions.Telegram, loaded.Convert.ToOptions());
     }
 
     [Fact]

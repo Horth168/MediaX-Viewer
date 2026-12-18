@@ -78,7 +78,9 @@ public sealed class AppSettings
             if (File.Exists(path))
             {
                 var json = File.ReadAllText(path);
-                return JsonSerializer.Deserialize<AppSettings>(json, JsonOptions) ?? new AppSettings();
+                var settings = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions) ?? new AppSettings();
+                settings.Convert ??= new(); // "Convert": null in a hand-edited file
+                return settings;
             }
         }
         catch (Exception ex)

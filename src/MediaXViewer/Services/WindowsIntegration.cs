@@ -216,13 +216,77 @@ public static class WindowsIntegration
         }
     }
 
+    /// <summary>
+    /// Adds (or re-points) the Convert verb for a per-user registration of <paramref name="exe"/> made by an
+    /// older version, e.g. a 1.0.x portable copy that was registered through Settings. Does nothing unless
+    /// one of MediaX Viewer's ProgIDs under <paramref name="root"/> opens this very executable.
+    /// Returns true if anything was written.
+    /// </summary>
+    internal static bool EnsureConvertVerb(RegistryKey root, string exe)
+    {
+        if (!HasOwnProgIdFor(root, exe)) return false;
+
+        var clsid = "{" + ConvertDropTargetClsid.ToString().ToUpperInvariant() + "}";
+        var current = true;
+        foreach (var ext in Conversion.ConvertJob.VerbExtensions)
+        {
+            using var verb = root.OpenSubKey($@"Software\Classes\SystemFileAssociations\{ext}\shell\{ConvertVerb}");
+            using var dt = verb?.OpenSubKey("DropTarget");
+            if (!string.Equals(dt?.GetValue("CLSID") as string, clsid, StringComparison.OrdinalIgnoreCase)
+                || !string.Equals(verb?.GetValue("Icon") as string, $"\"{exe}\",0", StringComparison.OrdinalIgnoreCase))
+            {
+                current = false;
+                break;
+            }
+        }
+        if (current)
+        {
+            using var ls = root.OpenSubKey(ConvertClsidKey + @"\LocalServer32");
+            current = string.Equals(ls?.GetValue("") as string, $"\"{exe}\" -Embedding", StringComparison.OrdinalIgnoreCase);
+        }
+        if (current) return false;
+
+        RegisterConvertVerb(root, exe);
+        return true;
+    }
+
+    private static bool HasOwnProgIdFor(RegistryKey root, string exe)
+    {
+        foreach (var id in new[] { ImageProgId, VideoProgId, AudioProgId })
+        {
+            using var cmd = root.OpenSubKey($@"Software\Classes\{id}\shell\open\command");
+            if (string.Equals(ExeFromCommand(cmd?.GetValue("") as string), exe, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
+    }
+
     internal static void UnregisterConvertVerb(RegistryKey root)
     {
         foreach (var ext in Conversion.ConvertJob.VerbExtensions)
         {
-            root.DeleteSubKeyTree($@"Software\Classes\SystemFileAssociations\{ext}\shell\{ConvertVerb}", false);
+            var extKey = $@"Software\Classes\SystemFileAssociations\{ext}";
+            root.DeleteSubKeyTree($@"{extKey}\shell\{ConvertVerb}", false);
+            // Remove the parents only if registering the verb is all that made them exist.
+            DeleteKeyIfEmpty(root, extKey + @"\shell");
+            DeleteKeyIfEmpty(root, extKey);
         }
         root.DeleteSubKeyTree(ConvertClsidKey, false);
+    }
+
+    private static void DeleteKeyIfEmpty(RegistryKey root, string path)
+    {
+        using (var key = root.OpenSubKey(path))
+        {
+            if (key is null || key.SubKeyCount > 0 || key.ValueCount > 0) return;
+        }
+        try
+        {
+            root.DeleteSubKey(path, false);
+        }
+        catch (InvalidOperationException)
+        {
+            // A subkey appeared in the meantime: keep it.
+        }
     }
 
     private static void Unregister(RegistryKey cu)
@@ -250,9 +314,9 @@ public static class WindowsIntegration
     }
 
     /// <summary>
-    /// Keeps the photo / video / audio file icons up to date for a per-user (portable) registration
-    /// that points at this executable, e.g. after unzipping a newer portable build over an older one.
-    /// Only MediaX Viewer's own ProgID keys are touched, never defaults or UserChoice.
+    /// Keeps the photo / video / audio file icons and the Convert verb up to date for a per-user (portable)
+    /// registration that points at this executable, e.g. after unzipping a newer portable build over an older one.
+    /// Only MediaX Viewer's own keys are touched, never defaults or UserChoice.
     /// </summary>
     public static void RefreshOwnFileIcons()
     {
@@ -260,12 +324,22 @@ public static class WindowsIntegration
         {
             var exe = Environment.ProcessPath;
             if (exe is null) return;
-            using var classes = Registry.CurrentUser.OpenSubKey(@"Software\Classes", writable: true);
-            if (classes is not null && RefreshFileIcons(classes, exe))
+            var changed = false;
+            using (var classes = Registry.CurrentUser.OpenSubKey(@"Software\Classes", writable: true))
             {
-                Log.Info("Updated file type icons");
-                NotifyAssociationsChanged();
+                if (classes is not null && RefreshFileIcons(classes, exe))
+                {
+                    Log.Info("Updated file type icons");
+                    changed = true;
+                }
             }
+            // A portable copy registered by 1.0.x has no "Convert to JPG" yet. Only HKCU, and only for this exe.
+            if (EnsureConvertVerb(Registry.CurrentUser, exe))
+            {
+                Log.Info("Added the Convert to JPG right-click item for this per-user registration");
+                changed = true;
+            }
+            if (changed) NotifyAssociationsChanged();
         }
         catch (Exception ex)
         {

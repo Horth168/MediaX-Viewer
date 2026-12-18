@@ -102,6 +102,15 @@ Root: HKA; Subkey: "Software\Classes\Directory\shell\MediaXViewer.Browse"; Value
 Root: HKA; Subkey: "Software\Classes\Directory\shell\MediaXViewer.Browse\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExe}"" ""%1"""; Tasks: folderverb
 
 ; ---- "Convert to JPG" verb for the HEIC family (DropTarget COM server hosted by the exe)
+; The parent keys come first: Inno uninstalls in reverse order, so they are removed (only if empty) after the verb.
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.heic"; Flags: uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.heic\shell"; Flags: uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.heif"; Flags: uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.heif\shell"; Flags: uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.avif"; Flags: uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.avif\shell"; Flags: uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.webp"; Flags: uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.webp\shell"; Flags: uninsdeletekeyifempty
 Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.heic\shell\MediaXViewer.ConvertJpg"; ValueType: string; ValueName: ""; ValueData: "Convert to JPG"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.heic\shell\MediaXViewer.ConvertJpg"; ValueType: string; ValueName: "Icon"; ValueData: """{app}\{#MyAppExe}"",0"
 Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.heic\shell\MediaXViewer.ConvertJpg"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"
