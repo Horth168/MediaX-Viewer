@@ -1,0 +1,47 @@
+<Window x:Class="MediaXViewer.Conversion.ConvertProgressWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Convert to JPG — MediaX Viewer" Width="460" SizeToContent="Height" ResizeMode="CanMinimize"
+        WindowStartupLocation="CenterScreen"
+        Icon="pack://application:,,,/Assets/MediaXViewer.ico"
+        Background="{DynamicResource WindowBackgroundBrush}" Foreground="{DynamicResource TextBrush}"
+        FontFamily="{StaticResource UiFont}" FontSize="13" UseLayoutRounding="True">
+    <StackPanel Margin="24,20,24,20">
+        <TextBlock x:Name="Heading" FontFamily="{StaticResource DisplayFont}" FontSize="18" FontWeight="SemiBold"
+                   TextWrapping="Wrap" Text="Converting…"/>
+
+        <ProgressBar x:Name="Bar" Height="4" Margin="0,14,0,0" Minimum="0" Maximum="1" Value="0"
+                     Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource TrackBrush}" BorderThickness="0"/>
+
+        <TextBlock x:Name="Detail" Margin="0,10,0,0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                   Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
+
+        <Expander x:Name="DetailsExpander" Header="Show details" Margin="0,12,0,0" Visibility="Collapsed"
+                  Foreground="{DynamicResource TextBrush}">
+            <Border Margin="0,8,0,0" Padding="10,8" CornerRadius="6" BorderThickness="1"
+                    Background="{DynamicResource PanelBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}">
+                <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl x:Name="SkippedList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,0,0,6">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding Error}" TextWrapping="Wrap" FontSize="12"
+                                               Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Border>
+        </Expander>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+            <Button x:Name="OpenFolderButton" Style="{StaticResource TextButton}" Content="Open folder" Margin="0,0,8,0"
+                    Visibility="Collapsed" Click="OpenFolder_Click"/>
+            <Button x:Name="CloseButton" Style="{StaticResource AccentButton}" Content="Close" Visibility="Collapsed"
+                    Click="Close_Click"/>
+            <Button x:Name="CancelButton" Style="{StaticResource TextButton}" Content="Cancel" Click="Cancel_Click"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

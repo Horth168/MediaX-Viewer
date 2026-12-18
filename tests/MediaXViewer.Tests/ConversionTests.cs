@@ -419,3 +419,54 @@ public class ConvertJobTests
         Assert.False(ConvertJob.IsVerbType("a.jpg"));
     }
 }
+
+public class DropTargetTests
+{
+    private static System.Runtime.InteropServices.ComTypes.IDataObject AsCom(System.Windows.DataObject data) =>
+        (System.Runtime.InteropServices.ComTypes.IDataObject)data;
+
+    [Fact]
+    public void Reads_two_hundred_files_from_one_drop()
+    {
+        var paths = Enumerable.Range(1, 200).Select(i => $@"C:\Photos\Trip ទីក្រុង\IMG_{i:0000}.HEIC").ToArray();
+        var data = new System.Windows.DataObject(System.Windows.DataFormats.FileDrop, paths);
+        var files = ConvertDropTarget.ReadFileDrop(AsCom(data));
+        Assert.NotNull(files);
+        Assert.Equal(paths, files);
+    }
+
+    [Fact]
+    public void Drop_without_file_paths_returns_null()
+    {
+        var data = new System.Windows.DataObject(System.Windows.DataFormats.Text, "IMG_0001.HEIC");
+        Assert.Null(ConvertDropTarget.ReadFileDrop(AsCom(data)));
+    }
+
+    [Fact]
+    public void Convert_switch_runs_without_main_window()
+    {
+        using var tmp = new TempFolder();
+        var a = ConversionTests.MakePhoto(tmp, "a.jpg", 400, 300);
+        var b = ConversionTests.MakePhoto(tmp, "b b.jpg", 300, 400);
+        var exe = Path.Combine(AppContext.BaseDirectory, "MediaXViewer.exe");
+        Assert.True(File.Exists(exe), exe);
+
+        var start = new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false };
+        start.ArgumentList.Add("--convert");
+        start.ArgumentList.Add(a);
+        start.ArgumentList.Add(b);
+        start.Environment["MEDIAX_NO_REVEAL"] = "1";
+        using var process = System.Diagnostics.Process.Start(start)!;
+        try
+        {
+            Assert.True(process.WaitForExit(60_000), "MediaXViewer --convert did not exit within 60 s");
+        }
+        finally
+        {
+            if (!process.HasExited) process.Kill(entireProcessTree: true);
+        }
+        Assert.Equal(0, process.ExitCode);
+        Assert.True(File.Exists(Path.Combine(tmp.PathName, "Converted", "a.jpg")));
+        Assert.True(File.Exists(Path.Combine(tmp.PathName, "Converted", "b b.jpg")));
+    }
+}
