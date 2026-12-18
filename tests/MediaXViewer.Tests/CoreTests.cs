@@ -116,6 +116,64 @@ public class MediaFormatsTests
         }
     }
 
+    [Theory]
+    [InlineData(@"""C:\A b\MediaXViewer.exe"" ""%1""", @"C:\A b\MediaXViewer.exe")]
+    [InlineData(@"C:\Apps\MediaXViewer.exe %1", @"C:\Apps\MediaXViewer.exe")]
+    [InlineData("", null)]
+    public void Exe_is_read_from_open_command(string command, string? expected)
+        => Assert.Equal(expected, MediaXViewer.Services.WindowsIntegration.ExeFromCommand(command));
+
+    [Fact]
+    public void Stale_per_user_registration_is_removed_but_a_live_one_is_kept()
+    {
+        using var tmp = new TempFolder();
+        var root = @"Software\MediaXViewerTests\" + Guid.NewGuid().ToString("N");
+        try
+        {
+            using var hive = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(root);
+            void Register(string exe)
+            {
+                foreach (var id in new[] { "MediaXViewer.Image", "MediaXViewer.Video", "MediaXViewer.Audio" })
+                {
+                    using var c = hive.CreateSubKey($@"Software\Classes\{id}\shell\open\command");
+                    c.SetValue("", $"\"{exe}\" \"%1\"");
+                }
+                using (var o = hive.CreateSubKey(@"Software\Classes\.heic\OpenWithProgids"))
+                {
+                    o.SetValue("MediaXViewer.Image", Array.Empty<byte>(), Microsoft.Win32.RegistryValueKind.None);
+                    o.SetValue("Other.App", Array.Empty<byte>(), Microsoft.Win32.RegistryValueKind.None);
+                }
+                using (var r = hive.CreateSubKey(@"Software\RegisteredApplications"))
+                {
+                    r.SetValue("MediaX Viewer", @"Software\MediaXViewer\Capabilities");
+                    r.SetValue("Other App", @"Software\Other\Capabilities");
+                }
+                using var caps = hive.CreateSubKey(@"Software\MediaXViewer\Capabilities");
+                caps.SetValue("ApplicationIcon", $"\"{exe}\",0");
+            }
+
+            // A registration whose exe still exists is left alone.
+            var live = tmp.Touch("MediaXViewer.exe");
+            Register(live);
+            Assert.False(MediaXViewer.Services.WindowsIntegration.RemoveStaleRegistration(hive));
+            Assert.NotNull(hive.OpenSubKey(@"Software\Classes\MediaXViewer.Image"));
+
+            // A portable copy that was deleted: only MediaX Viewer's own keys and values go.
+            Register(Path.Combine(tmp.PathName, "deleted", "MediaXViewer.exe"));
+            Assert.True(MediaXViewer.Services.WindowsIntegration.RemoveStaleRegistration(hive));
+            Assert.Null(hive.OpenSubKey(@"Software\Classes\MediaXViewer.Image"));
+            Assert.Null(hive.OpenSubKey(@"Software\MediaXViewer"));
+            using var owp = hive.OpenSubKey(@"Software\Classes\.heic\OpenWithProgids")!;
+            Assert.Equal(new[] { "Other.App" }, owp.GetValueNames());
+            using var apps = hive.OpenSubKey(@"Software\RegisteredApplications")!;
+            Assert.Equal(new[] { "Other App" }, apps.GetValueNames());
+        }
+        finally
+        {
+            Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(@"Software\MediaXViewerTests", false);
+        }
+    }
+
     [Fact]
     public void File_icons_are_different_from_each_other()
     {

@@ -15,8 +15,8 @@
     <RootNamespace>MediaXViewer</RootNamespace>
     <ApplicationIcon>..\..\assets\MediaXViewer.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.0.1</Version>
-    <FileVersion>1.0.1.0</FileVersion>
+    <Version>1.0.2</Version>
+    <FileVersion>1.0.2.0</FileVersion>
     <Product>MediaX Viewer</Product>
     <Company>MediaX Viewer contributors</Company>
     <Description>MediaX Viewer - universal photo, video and audio viewer for Windows</Description>

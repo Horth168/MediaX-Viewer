@@ -7,7 +7,7 @@
   powershell -ExecutionPolicy Bypass -File build.ps1 -Version 1.0.1 -SkipTests
 #>
 param(
-    [string]$Version = '1.0.1',
+    [string]$Version = '1.0.2',
     [switch]$SkipTests,
     [switch]$SkipInstaller,
     [string]$Iscc = $env:ISCC

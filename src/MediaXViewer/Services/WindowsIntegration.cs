@@ -128,7 +128,65 @@ public static class WindowsIntegration
     /// <summary>Removes the per-user registration created by <see cref="RegisterForCurrentUser"/>.</summary>
     public static void UnregisterForCurrentUser()
     {
-        var cu = Registry.CurrentUser;
+        Unregister(Registry.CurrentUser);
+        NotifyAssociationsChanged();
+    }
+
+    /// <summary>
+    /// Removes a per-user registration whose executable no longer exists (for example a portable copy
+    /// that was registered and later deleted). Per-user keys override an all-users installation, so a
+    /// stale one makes Default apps show a blank icon and double-clicking launch a missing file.
+    /// Default-app choices are kept: they refer to the ProgID names, which the remaining
+    /// installation still provides.
+    /// </summary>
+    public static void RemoveStaleUserRegistration()
+    {
+        try
+        {
+            if (RemoveStaleRegistration(Registry.CurrentUser))
+            {
+                Log.Info("Removed a stale per-user registration that pointed to a deleted MediaXViewer.exe");
+                NotifyAssociationsChanged();
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("Could not check per-user registration: " + ex.Message);
+        }
+    }
+
+    /// <summary>Returns true if a stale registration under <paramref name="root"/> was removed.</summary>
+    internal static bool RemoveStaleRegistration(RegistryKey root)
+    {
+        string? registeredExe = null;
+        foreach (var key in new[] { $@"Software\Classes\{ImageProgId}", $@"Software\Classes\{VideoProgId}",
+                                    $@"Software\Classes\{AudioProgId}", $@"Software\Classes\Applications\{ExeName}" })
+        {
+            using var cmd = root.OpenSubKey(key + @"\shell\open\command");
+            registeredExe = ExeFromCommand(cmd?.GetValue("") as string);
+            if (registeredExe is not null) break;
+        }
+        if (registeredExe is null || File.Exists(registeredExe)) return false;
+        Unregister(root);
+        return true;
+    }
+
+    /// <summary>Extracts the executable from a command such as <c>"C:\x\MediaXViewer.exe" "%1"</c>.</summary>
+    internal static string? ExeFromCommand(string? command)
+    {
+        if (string.IsNullOrWhiteSpace(command)) return null;
+        command = command.Trim();
+        if (command.StartsWith('"'))
+        {
+            var end = command.IndexOf('"', 1);
+            return end > 1 ? command[1..end] : null;
+        }
+        var exeEnd = command.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
+        return exeEnd > 0 ? command[..(exeEnd + 4)] : null;
+    }
+
+    private static void Unregister(RegistryKey cu)
+    {
         foreach (var id in new[] { ImageProgId, VideoProgId, AudioProgId })
         {
             cu.DeleteSubKeyTree($@"Software\Classes\{id}", false);
@@ -148,7 +206,6 @@ public static class WindowsIntegration
         {
             reg?.DeleteValue(RegisteredAppName, false);
         }
-        NotifyAssociationsChanged();
     }
 
     /// <summary>

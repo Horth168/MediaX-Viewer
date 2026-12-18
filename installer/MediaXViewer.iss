@@ -5,7 +5,7 @@
 #define MyAppExe "MediaXViewer.exe"
 #define MyAppUrl "https://github.com/Horth168/MediaX-Viewer"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.1"
+  #define MyAppVersion "1.0.2"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\artifacts\publish"

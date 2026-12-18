@@ -63,7 +63,11 @@ public partial class App : Application
 
         // Start loading libVLC's plugins while the window appears.
         VlcEngine.Warmup();
-        Task.Run(WindowsIntegration.RefreshOwnFileIcons);
+        Task.Run(() =>
+        {
+            WindowsIntegration.RemoveStaleUserRegistration();
+            WindowsIntegration.RefreshOwnFileIcons();
+        });
 
         ThemeManager.Initialize(settings.Theme);
         _window = new MainWindow(settings);

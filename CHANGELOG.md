@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2 (2026-12-18)
+
+- Fixed: MediaX Viewer showed a blank icon in **Settings → Default apps**, and double-clicking files could try to start a deleted copy. This happened after the portable ZIP was registered and later deleted, and MediaX Viewer was then installed with the installer: the old per-user registration overrode the installed one. MediaX Viewer now removes its own registrations that point to a `MediaXViewer.exe` that no longer exists. It does this when it starts, and the installer starts it by default. Default-app choices are not changed.
+
 ## 1.0.1 (2026-12-18)
 
 - **Different File Explorer icons for photos, videos and music.** Files opened with MediaX Viewer used to show the app icon, so HEIC photos and MOV videos looked identical. Photos now show a green PHOTO icon, videos a red VIDEO icon and music an orange AUDIO icon.
