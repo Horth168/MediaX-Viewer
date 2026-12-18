@@ -15,7 +15,7 @@ public class ConversionTests
     /// <paramref name="displayP3"/> tags the picture with the built-in Adobe RGB (1998) profile, which
     /// exercises the same "wide-gamut profile → sRGB" path.
     /// </summary>
-    private static string MakePhoto(TempFolder tmp, string name, int w, int h, ushort orientation = 1,
+    internal static string MakePhoto(TempFolder tmp, string name, int w, int h, ushort orientation = 1,
         bool withGps = true, bool withXmp = true, bool displayP3 = false, string? dateTaken = TakenText)
     {
         var path = tmp.File(name);
@@ -274,5 +274,148 @@ public class ConversionTests
         using var img = OpenOutput(result.Output!);
         Assert.True(Math.Max(img.Width, img.Height) <= 2560);
         Assert.True(img.Width > 0);
+    }
+}
+
+public class ConvertJobTests
+{
+    private static ConvertOptions Opts => ConvertOptions.Telegram;
+
+    private sealed class SyncProgress(Action<ConvertProgress> onReport) : IProgress<ConvertProgress>
+    {
+        public void Report(ConvertProgress value) => onReport(value);
+    }
+
+    [Fact]
+    public async Task Converts_all_and_reports_progress()
+    {
+        using var tmp = new TempFolder();
+        var files = Enumerable.Range(1, 5).Select(i => ConversionTests.MakePhoto(tmp, $"p{i}.jpg", 400, 300)).ToList();
+        var reports = new List<ConvertProgress>();
+        var summary = await ConvertJob.RunAsync(files, Opts, new SyncProgress(p => { lock (reports) reports.Add(p); }), CancellationToken.None);
+        Assert.Equal(5, summary.Converted);
+        Assert.False(summary.Cancelled);
+        Assert.Null(summary.BlockedMessage);
+        Assert.Equal(files, summary.Results.Select(r => r.Source).ToList()); // input order
+        Assert.Equal(5, reports[^1].Done);
+        Assert.Equal(5, reports[^1].Total);
+    }
+
+    [Fact]
+    public async Task Bad_file_is_skipped_others_convert()
+    {
+        using var tmp = new TempFolder();
+        var files = Enumerable.Range(1, 3).Select(i => ConversionTests.MakePhoto(tmp, $"p{i}.jpg", 400, 300)).ToList();
+        files.Add(tmp.Touch("bad.heic", size: 0));
+        var junk = tmp.File("broken.heic");
+        File.WriteAllBytes(junk, new Random(1).GetItems(new byte[] { 1, 2, 3, 4, 5, 6, 7 }, 4096));
+        files.Add(junk);
+        var summary = await ConvertJob.RunAsync(files, Opts, null, CancellationToken.None);
+        Assert.Equal(3, summary.Converted);
+        Assert.Equal(2, summary.Skipped);
+        Assert.All(summary.Results.Where(r => !r.Ok), r => Assert.False(string.IsNullOrWhiteSpace(r.Error)));
+    }
+
+    [Fact]
+    public async Task Second_run_never_overwrites()
+    {
+        using var tmp = new TempFolder();
+        var src = ConversionTests.MakePhoto(tmp, "a.jpg", 400, 300);
+        var first = await ConvertJob.RunAsync([src], Opts, null, CancellationToken.None);
+        var firstOut = first.Outputs.Single();
+        var hash = SHA256.HashData(File.ReadAllBytes(firstOut));
+        var second = await ConvertJob.RunAsync([src], Opts, null, CancellationToken.None);
+        Assert.Equal("a.jpg", Path.GetFileName(firstOut));
+        Assert.Equal("a (2).jpg", Path.GetFileName(second.Outputs.Single()));
+        Assert.Equal(hash, SHA256.HashData(File.ReadAllBytes(firstOut)));
+    }
+
+    [Fact]
+    public async Task Two_folders_get_their_own_Converted()
+    {
+        using var tmp = new TempFolder();
+        Directory.CreateDirectory(tmp.File("x"));
+        Directory.CreateDirectory(tmp.File("y"));
+        var a = ConversionTests.MakePhoto(tmp, Path.Combine("x", "a.jpg"), 400, 300);
+        var b = ConversionTests.MakePhoto(tmp, Path.Combine("y", "b.jpg"), 400, 300);
+        var summary = await ConvertJob.RunAsync([a, b], Opts, null, CancellationToken.None);
+        Assert.Equal(2, summary.Converted);
+        Assert.True(File.Exists(Path.Combine(tmp.PathName, "x", "Converted", "a.jpg")));
+        Assert.True(File.Exists(Path.Combine(tmp.PathName, "y", "Converted", "b.jpg")));
+        Assert.Equal(2, summary.OutputFolders.Count);
+        Assert.Contains(Path.Combine(tmp.PathName, "x", "Converted"), summary.OutputFolders);
+        Assert.Contains(Path.Combine(tmp.PathName, "y", "Converted"), summary.OutputFolders);
+    }
+
+    [Fact]
+    public async Task Cancel_keeps_finished_files()
+    {
+        using var tmp = new TempFolder();
+        var files = Enumerable.Range(1, 16).Select(i => ConversionTests.MakePhoto(tmp, $"p{i}.jpg", 600, 400)).ToList();
+        using var cts = new CancellationTokenSource();
+        var summary = await ConvertJob.RunAsync(files, Opts, new SyncProgress(_ => cts.Cancel()), cts.Token);
+        Assert.True(summary.Cancelled);
+        Assert.NotEmpty(summary.Outputs);
+        Assert.All(summary.Outputs, o => Assert.True(File.Exists(o)));
+        var folder = Path.Combine(tmp.PathName, "Converted");
+        Assert.All(Directory.GetFiles(folder, "*.jpg"), f => Assert.True(new FileInfo(f).Length > 0));
+        Assert.Equal(summary.Outputs.Count, Directory.GetFiles(folder).Length);
+    }
+
+    [Fact]
+    public async Task Unwritable_folder_is_blocked()
+    {
+        using var tmp = new TempFolder();
+        var dir = Directory.CreateDirectory(tmp.File("ro"));
+        var src = ConversionTests.MakePhoto(tmp, Path.Combine("ro", "a.jpg"), 400, 300);
+        var user = System.Security.Principal.WindowsIdentity.GetCurrent().User!;
+        var rule = new System.Security.AccessControl.FileSystemAccessRule(user,
+            System.Security.AccessControl.FileSystemRights.CreateFiles | System.Security.AccessControl.FileSystemRights.CreateDirectories |
+            System.Security.AccessControl.FileSystemRights.WriteData | System.Security.AccessControl.FileSystemRights.AppendData,
+            System.Security.AccessControl.InheritanceFlags.ContainerInherit | System.Security.AccessControl.InheritanceFlags.ObjectInherit,
+            System.Security.AccessControl.PropagationFlags.None, System.Security.AccessControl.AccessControlType.Deny);
+        try
+        {
+            var acl = dir.GetAccessControl();
+            acl.AddAccessRule(rule);
+            dir.SetAccessControl(acl);
+            var summary = await ConvertJob.RunAsync([src], Opts, null, CancellationToken.None);
+            Assert.Equal(ConvertJob.NotOnPcMessage, summary.BlockedMessage);
+            Assert.Empty(summary.Outputs);
+            Assert.Equal(1, summary.Blocked);
+        }
+        finally
+        {
+            var acl = dir.GetAccessControl();
+            acl.RemoveAccessRule(rule);
+            dir.SetAccessControl(acl);
+        }
+        Assert.False(Directory.Exists(Path.Combine(dir.FullName, "Converted")));
+    }
+
+    [Fact]
+    public async Task Missing_path_is_blocked()
+    {
+        var summary = await ConvertJob.RunAsync([@"::{20D04FE0-3AEA-1069-A2D8-08002B30309D}\iPhone\DCIM\IMG_1.HEIC"], Opts, null, CancellationToken.None);
+        Assert.Equal(ConvertJob.NotOnPcMessage, summary.BlockedMessage);
+        Assert.Empty(summary.Results);
+    }
+
+    [Fact]
+    public async Task Blocked_inputs_do_not_stop_the_others()
+    {
+        using var tmp = new TempFolder();
+        var good = ConversionTests.MakePhoto(tmp, "a.jpg", 400, 300);
+        var summary = await ConvertJob.RunAsync([good, tmp.File("missing.jpg")], Opts, null, CancellationToken.None);
+        Assert.Equal(1, summary.Converted);
+        Assert.Equal(1, summary.Blocked);
+        Assert.Equal(ConvertJob.NotOnPcMessage, summary.BlockedMessage);
+    }
+
+    [Fact]
+    public void Only_verb_types_from_explorer()
+    {
+        Assert.True(ConvertJob.IsVerbType("a.HEIC"));
+        Assert.False(ConvertJob.IsVerbType("a.jpg"));
     }
 }
