@@ -1,0 +1,96 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      MEDIAX_SAMPLES: ${{ github.workspace }}\ci-samples
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Determine version
+        id: version
+        shell: pwsh
+        run: |
+          $v = '1.0.0'
+          if ($env:GITHUB_REF -like 'refs/tags/v*') { $v = $env:GITHUB_REF_NAME.TrimStart('v') }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Download HEIC test sample (libheif example)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force $env:MEDIAX_SAMPLES | Out-Null
+          Invoke-WebRequest https://github.com/strukturag/libheif/raw/master/examples/example.heic -OutFile "$env:MEDIAX_SAMPLES\example.heic"
+
+      - name: Install Inno Setup 7.1.1
+        shell: pwsh
+        run: |
+          $installer = "$env:RUNNER_TEMP\innosetup.exe"
+          Invoke-WebRequest https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe -OutFile $installer
+          $dir = "$env:RUNNER_TEMP\InnoSetup"
+          Start-Process $installer -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /DIR=`"$dir`"" -Wait
+          if (-not (Test-Path "$dir\ISCC.exe")) { throw 'Inno Setup install failed' }
+          "ISCC=$dir\ISCC.exe" >> $env:GITHUB_ENV
+
+      - name: Build, test and package
+        shell: pwsh
+        run: ./build.ps1 -Version ${{ steps.version.outputs.version }}
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: artifacts/test-results
+
+      - name: Upload installer and portable build
+        uses: actions/upload-artifact@v4
+        with:
+          name: MediaXViewer-${{ steps.version.outputs.version }}
+          path: |
+            artifacts/MediaXViewer-Setup.exe
+            artifacts/*.zip
+            artifacts/SHA256SUMS.txt
+
+  release:
+    # Only tagged builds whose tests passed above are published.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          notes="docs/release-notes/v${version}.md"
+          [ -f "$notes" ] || notes="docs/release-notes/template.md"
+          gh release create "$GITHUB_REF_NAME" \
+            --title "MediaX Viewer $GITHUB_REF_NAME" \
+            --notes-file "$notes" \
+            dist/MediaXViewer-*/MediaXViewer-Setup.exe \
+            dist/MediaXViewer-*/*.zip \
+            dist/MediaXViewer-*/SHA256SUMS.txt

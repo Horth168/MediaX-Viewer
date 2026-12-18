@@ -1,0 +1,128 @@
+# MediaX Viewer
+
+A fast, native Windows 10/11 viewer for **photos, videos and music**. Double-click a file in File Explorer, or right-click it and choose **Open with → MediaX Viewer**, and it opens in a clean, modern window. iPhone **HEIC** photos and **MOV** videos work out of the box, with no codec packs and no other media player needed.
+
+![Photo viewer with the thumbnail strip](docs/screenshots/photo-viewer.png)
+
+## Features
+
+**Photos**: fit to window or 100 %, zoom with the mouse wheel / `+` `-` `0` `1`, drag to pan, double-click to toggle fit and 100 %, rotate, animated GIF/WebP playback, automatic EXIF orientation, and an info panel with resolution, file size, camera, lens, exposure, date taken and GPS.
+
+**Videos**: play/pause, a seek bar, ±10 s, volume and mute, speeds from 0.25× to 2×, loop, fullscreen with auto-hiding controls, and details for codec (H.264, HEVC…), resolution (4K…), frame rate and audio. Hardware-accelerated decoding is used when the GPU supports it.
+
+**Music**: play/pause, timeline, volume, speed, album art, title/artist/album tags and codec details. With autoplay on, the next track starts when one ends.
+
+**Browsing**: opening one file lets you step through every photo, video and song in that folder (arrow keys, `PageUp`/`PageDown`, `Home`/`End`). There's a virtualized thumbnail strip with a disk cache, sorting by name (natural order), date, type or size, and drag and drop of files or folders. Selecting several files in Explorer and pressing Enter opens just those files in one window.
+
+**Windows integration**: Open with, Default apps, a single reused window, Light/Dark/Windows theme, a remembered window size, and an optional "Browse with MediaX Viewer" folder menu entry.
+
+**Settings**: theme, default zoom, autoplay, thumbnail strip, wrap-around and same-kind navigation, window reuse, clearing the thumbnail cache, a Default apps shortcut, codec and format details, and About.
+
+![Settings](docs/screenshots/settings.png)
+
+Everything runs locally. There's no account, internet connection, telemetry, upload or web component.
+
+## Supported formats
+
+| Kind | Extensions | Decoder |
+|------|------------|---------|
+| Images | JPG, JPEG, PNG, BMP, TIFF, TIF, ICO | Windows Imaging Component |
+| Images | HEIC, HEIF, AVIF, WEBP, GIF (animated) | ImageMagick via Magick.NET (includes libheif + libde265 for HEIC) |
+| Video | MOV, MP4, M4V, MKV, AVI, WMV, WEBM, MPEG, MPG, 3GP | libVLC 3 (FFmpeg/libavcodec) |
+| Audio | MP3, WAV, FLAC, AAC, M4A, OGG, WMA, OPUS, AIFF, AIF | libVLC 3 (FFmpeg/libavcodec) |
+
+Common codecs include H.264/AVC, H.265/HEVC (including iPhone footage), VP8/VP9, AV1, MPEG-1/2/4, WMV, AAC, MP3, FLAC, Opus, Vorbis, ALAC, PCM and WMA.
+
+## Install
+
+1. Download **`MediaXViewer-Setup.exe`** from the [latest release](https://github.com/Horth168/MediaX-Viewer/releases/latest).
+2. Run it. It installs for your account by default with no administrator prompt (you can choose "all users" in the first dialog). The installer isn't code-signed yet, so if SmartScreen appears, choose **More info → Run anyway**.
+3. Optional tasks: a desktop shortcut, and a "Browse with MediaX Viewer" entry on folders.
+
+There's also a **portable ZIP**. Unzip it anywhere and run `MediaXViewer.exe`. To add a portable copy to Open with, use **Settings → Windows integration → Register for my account (portable)**.
+
+Requirements: Windows 10 or Windows 11, 64-bit (x64). The .NET runtime is bundled.
+
+### Uninstall
+
+Go to **Settings → Apps → MediaX Viewer → Uninstall** (or Control Panel). This removes the program, its registrations, its thumbnail cache, logs and settings. Your photos, videos and music are never touched, and neither are other apps' file associations.
+
+## Making MediaX Viewer the default app
+
+Windows protects your default-app choices. An app can't change them silently, and MediaX Viewer never tries to. The installer only *registers* the app, so it shows up in Open with and Default apps. You confirm the default yourself:
+
+**Windows 11**
+1. Open **Settings → Apps → Default apps** (the last installer page and MediaX Viewer's Settings both have a shortcut).
+2. Search for **MediaX Viewer** and open it.
+3. Click each type you want (for example `.heic`, `.mov`, `.jpg`, `.png`, `.mp4`, `.mp3`) and choose **MediaX Viewer**.
+
+**Windows 10**
+1. Open **Settings → Apps → Default apps → Choose default apps by file type**.
+2. Find `.heic`, `.mov`, `.jpg`, `.png`, `.mp4`, `.mp3`… and pick **MediaX Viewer** for each.
+
+**For a single type, from File Explorer:** right-click a file → **Open with → Choose another app** → **MediaX Viewer** → tick **Always use this app to open .xxx files** → OK.
+
+After that, double-clicking those files opens MediaX Viewer.
+
+## Keyboard shortcuts
+
+| Keys | Action |
+|------|--------|
+| `←` `→` / `PageUp` `PageDown` / `Home` `End` | Previous / next / first / last file |
+| `Space` or `K` | Play / pause |
+| `J` / `L`, `Ctrl+←` / `Ctrl+→` | Back / forward 10 s |
+| `↑` `↓`, `M` | Volume, mute |
+| `+` `-` `0` `1` | Zoom in / out / fit / 100 % |
+| `Ctrl+R` / `Ctrl+L` | Rotate right / left |
+| `F`, `F11`, `Alt+Enter` / `Esc` | Fullscreen / leave fullscreen |
+| `I` / `T` | Info panel / thumbnail strip |
+| `Ctrl+O` / `Ctrl+Shift+O` | Open files / open folder |
+| `Ctrl+,` | Settings |
+
+## Codec notes and limitations
+
+- **HEVC (H.265)** video uses the GPU decoder (D3D11VA/DXVA2) when there is one, or falls back to software decoding. Smooth 4K HEVC playback in software needs a reasonably modern CPU.
+- **HDR / Dolby Vision** iPhone videos haven't been tested with a real 10-bit HDR sample yet. HDR colours may look washed out compared with the phone.
+- **Very large images** (over 80 megapixels) are shown downscaled to save memory. The info panel shows the original size.
+- **DRM-protected** files (for example purchased iTunes videos) can't be played.
+- **x64 only** for now. There is no ARM64 or 32-bit build.
+- See [docs/TESTING.md](docs/TESTING.md) for exactly what has and hasn't been tested.
+
+## Build from source
+
+You need Windows 10/11 x64, the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) and, for the installer, [Inno Setup 7](https://jrsoftware.org/isinfo.php).
+
+```powershell
+git clone https://github.com/Horth168/MediaX-Viewer.git
+cd MediaX-Viewer
+dotnet test                                    # unit + decoder tests
+dotnet run --project src/MediaXViewer          # run the app (Debug)
+powershell -ExecutionPolicy Bypass -File build.ps1 -Version 1.0.0   # tests, publish, ZIP, installer -> artifacts\
+```
+
+`build.ps1` finds `ISCC.exe` through `-Iscc`, `%ISCC%` or the standard install locations. The HEIC decode test needs a real HEIC file. Point `MEDIAX_SAMPLES` at a folder that contains libheif's [`example.heic`](https://github.com/strukturag/libheif/raw/master/examples/example.heic) (CI does this automatically).
+
+### Project layout
+
+```
+src/MediaXViewer/        WPF app (Core, Imaging, Media, Controls, Services, Themes)
+tests/MediaXViewer.Tests xUnit tests (formats, folder scanning, decoding real images/video/audio)
+installer/               Inno Setup script + file-association generator
+assets/                  App icon (generated by assets/generate-icon.ps1)
+docs/                    Testing checklist, release notes, screenshots
+.github/workflows/       Windows CI: build, test, installer, release on tags
+```
+
+## Reporting bugs
+
+Please [open an issue](https://github.com/Horth168/MediaX-Viewer/issues/new) (or use **Settings → About → Report a bug**) and include:
+- your Windows version and MediaX Viewer version (Settings → About),
+- the file type and, if possible, where the file came from (for example "iPhone 15 video, 4K HDR"),
+- what you expected and what happened,
+- the log file, from **Settings → About → Open log folder** (`%LOCALAPPDATA%\MediaXViewer\logs\mediax.log`).
+
+Please don't attach private photos or videos to public issues.
+
+## License
+
+MediaX Viewer is MIT-licensed (see [LICENSE](LICENSE)). It bundles third-party components under their own licenses (libVLC and LibVLCSharp under LGPL 2.1+, ImageMagick under the ImageMagick license, libheif/libde265 under LGPL 3, TagLib# under LGPL 2.1, MetadataExtractor under Apache 2.0, and the .NET runtime under MIT). See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
