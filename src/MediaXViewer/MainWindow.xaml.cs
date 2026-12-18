@@ -24,6 +24,7 @@ public partial class MainWindow : Window
     private static readonly float[] Speeds = { 0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f };
 
     private readonly AppSettings _settings;
+    private readonly ConvertCloseGuard _convertGuard;
     private readonly ThumbnailService _thumbnails;
     private readonly ObservableCollection<MediaItem> _items = new();
     private readonly ObservableCollection<InfoEntry> _fileInfo = new();
@@ -85,6 +86,8 @@ public partial class MainWindow : Window
         PreviewKeyDown += OnPreviewKeyDown;
         Drop += OnDrop;
         DragOver += OnDragOver;
+        _convertGuard = new ConvertCloseGuard(this, () => MessageBox.Show(this, ConvertCloseGuard.Question, "MediaX Viewer",
+            MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes);
         Closing += OnClosing;
         SourceInitialized += (_, _) => ThemeManager.ApplyTitleBar(this);
         ViewerArea.MouseMove += (_, _) => { NoteActivity(); ShowEdgeButtons(); };
@@ -1031,6 +1034,9 @@ public partial class MainWindow : Window
 
     private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
+        // A conversion started here must finish its current file before the app may exit.
+        if (!_convertGuard.AllowClose(e)) return;
+
         if (_settings.RememberWindow)
         {
             var bounds = _isFullscreen ? new Rect(Left, Top, Width, Height) : RestoreBounds;

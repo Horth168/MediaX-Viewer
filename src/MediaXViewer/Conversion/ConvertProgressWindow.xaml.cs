@@ -16,6 +16,9 @@ public partial class ConvertProgressWindow : Window
     private bool _closeWhenDone;
     private int _shownDone;
 
+    /// <summary>True while files are being converted (a write may be in progress).</summary>
+    public bool IsRunning => _running;
+
     public ConvertProgressWindow(IReadOnlyList<string> files, ConvertOptions options)
     {
         _files = files;
@@ -46,6 +49,11 @@ public partial class ConvertProgressWindow : Window
         {
             Log.Error("Conversion failed", ex);
             _running = false;
+            if (_closeWhenDone)
+            {
+                Close();
+                return;
+            }
             ShowResult(new ConvertSummary([], false, "Something went wrong: " + ex.Message));
             return;
         }

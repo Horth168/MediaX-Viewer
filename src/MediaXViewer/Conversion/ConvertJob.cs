@@ -18,6 +18,9 @@ public sealed record ConvertSummary(IReadOnlyList<ConvertResult> Results, bool C
 public static class ConvertJob
 {
     public const string NotOnPcMessage = "Copy the photos to your PC first, then try again.";
+
+    /// <summary>Shown when the folder chosen in the Convert window can't be written to.</summary>
+    public static string CantSaveMessage(string folder) => $"Can't save to {folder}. Choose another folder in Convert.";
     public static readonly string[] VerbExtensions = [".heic", ".heif", ".avif", ".webp"];
 
     // 4 parallel decodes of ~48 MP photos must stay under ~2 GB: cap Magick's pixel cache at 1.5 GB.
@@ -36,6 +39,7 @@ public static class ConvertJob
         var writable = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         var jobs = new List<(string Source, string Folder)>();
         int blocked = 0;
+        bool chosenFolderBlocked = false;
         foreach (var file in files)
         {
             string folder;
@@ -48,7 +52,13 @@ public static class ConvertJob
                     ok = CanWrite(folder);
                     writable[folder] = ok;
                 }
-                if (!ok) { blocked++; continue; }
+                if (!ok)
+                {
+                    blocked++;
+                    // A folder chosen in the Convert window is the problem, not where the photos are.
+                    if (options.OutputFolder is not null) chosenFolderBlocked = true;
+                    continue;
+                }
             }
             catch (Exception)
             {
@@ -58,7 +68,9 @@ public static class ConvertJob
             jobs.Add((file, folder));
         }
 
-        var blockedMessage = blocked > 0 ? NotOnPcMessage : null;
+        var blockedMessage = blocked == 0 ? null
+            : chosenFolderBlocked ? CantSaveMessage(options.OutputFolder!)
+            : NotOnPcMessage;
         if (jobs.Count == 0)
         {
             return new ConvertSummary([], false, blockedMessage) { Blocked = blocked };

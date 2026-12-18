@@ -66,6 +66,12 @@ public static class PhotoConverter
 
             if (options.Format == OutputFormat.Jpeg)
             {
+                if (image.HasAlpha)
+                {
+                    // JPG has no transparency: put transparent areas on white instead of black.
+                    image.BackgroundColor = MagickColors.White;
+                    image.Alpha(AlphaAction.Remove);
+                }
                 image.Quality = (uint)options.Quality;
                 image.Format = MagickFormat.Jpeg;
             }

@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using ImageMagick;
+using ImageMagick.Drawing;
 using MediaXViewer.Conversion;
 
 namespace MediaXViewer.Tests;
@@ -55,6 +56,36 @@ public class ConversionTests
         var result = PhotoConverter.Convert(source, options ?? ConvertOptions.Telegram, folder);
         Assert.True(result.Ok, result.Error);
         return result;
+    }
+
+    [Theory]
+    [InlineData("png", MagickFormat.Png)]
+    [InlineData("webp", MagickFormat.WebP)]
+    public void Transparent_photo_gets_a_white_background_in_jpg(string ext, MagickFormat format)
+    {
+        using var tmp = new TempFolder();
+        var src = tmp.File("clear." + ext);
+        using (var img = new MagickImage(MagickColors.Transparent, 200, 100))
+        {
+            img.Draw(new Drawables().FillColor(MagickColors.Red).Rectangle(50, 25, 150, 75));
+            using var fs = File.Create(src);
+            img.Write(fs, format);
+        }
+
+        using var jpg = OpenOutput(Run(src).Output!);
+        using (var pixels = jpg.GetPixels())
+        {
+            var corner = pixels.GetPixel(0, 0).ToColor()!;
+            Assert.True(corner.R > 245 && corner.G > 245 && corner.B > 245, $"corner pixel was {corner}");
+            var middle = pixels.GetPixel(100, 50).ToColor()!;
+            Assert.True(middle.R > 200 && middle.G < 60 && middle.B < 60, $"middle pixel was {middle}");
+        }
+
+        // PNG output keeps the transparency.
+        using var png = OpenOutput(Run(src, ConvertOptions.Telegram with { Format = OutputFormat.Png }).Output!);
+        Assert.True(png.HasAlpha);
+        using var pngPixels = png.GetPixels();
+        Assert.Equal(0, pngPixels.GetPixel(0, 0).ToColor()!.A);
     }
 
     [Fact]
@@ -391,6 +422,45 @@ public class ConvertJobTests
             dir.SetAccessControl(acl);
         }
         Assert.False(Directory.Exists(Path.Combine(dir.FullName, "Converted")));
+    }
+
+    [Fact]
+    public async Task Unwritable_chosen_folder_asks_for_another_folder()
+    {
+        using var tmp = new TempFolder();
+        var src = ConversionTests.MakePhoto(tmp, "a.jpg", 400, 300);
+        var dir = Directory.CreateDirectory(tmp.File("ro out"));
+        var user = System.Security.Principal.WindowsIdentity.GetCurrent().User!;
+        var rule = new System.Security.AccessControl.FileSystemAccessRule(user,
+            System.Security.AccessControl.FileSystemRights.CreateFiles | System.Security.AccessControl.FileSystemRights.CreateDirectories |
+            System.Security.AccessControl.FileSystemRights.WriteData | System.Security.AccessControl.FileSystemRights.AppendData,
+            System.Security.AccessControl.InheritanceFlags.ContainerInherit | System.Security.AccessControl.InheritanceFlags.ObjectInherit,
+            System.Security.AccessControl.PropagationFlags.None, System.Security.AccessControl.AccessControlType.Deny);
+        try
+        {
+            var acl = dir.GetAccessControl();
+            acl.AddAccessRule(rule);
+            dir.SetAccessControl(acl);
+            var summary = await ConvertJob.RunAsync([src], Opts with { OutputFolder = dir.FullName }, null, CancellationToken.None);
+            Assert.Equal($"Can't save to {dir.FullName}. Choose another folder in Convert.", summary.BlockedMessage);
+            Assert.Empty(summary.Outputs);
+            Assert.Equal(1, summary.Blocked);
+        }
+        finally
+        {
+            var acl = dir.GetAccessControl();
+            acl.RemoveAccessRule(rule);
+            dir.SetAccessControl(acl);
+        }
+    }
+
+    [Fact]
+    public async Task Missing_source_with_chosen_folder_still_says_copy_to_pc()
+    {
+        using var tmp = new TempFolder();
+        var opts = Opts with { OutputFolder = tmp.File("out") };
+        var summary = await ConvertJob.RunAsync([tmp.File("missing.heic")], opts, null, CancellationToken.None);
+        Assert.Equal(ConvertJob.NotOnPcMessage, summary.BlockedMessage);
     }
 
     [Fact]

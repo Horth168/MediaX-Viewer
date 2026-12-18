@@ -168,14 +168,20 @@ public partial class App : Application
         e.Handled = true;
         try
         {
-            MessageBox.Show(MainWindow ?? new Window(), "Something went wrong:\n\n" + e.Exception.Message +
-                "\n\nMediaX Viewer will keep running. Details were written to the log file.",
-                "MediaX Viewer", MessageBoxButton.OK, MessageBoxImage.Warning);
+            var text = "Something went wrong:\n\n" + e.Exception.Message +
+                "\n\nMediaX Viewer will keep running. Details were written to the log file.";
+            // No placeholder owner window: it would count in Windows and keep a convert process alive.
+            if (MainWindow is { IsVisible: true } owner)
+                MessageBox.Show(owner, text, "MediaX Viewer", MessageBoxButton.OK, MessageBoxImage.Warning);
+            else
+                MessageBox.Show(text, "MediaX Viewer", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         catch (Exception)
         {
             // Ignore.
         }
+        // A convert-only process (-Embedding / --convert) whose window is gone must not linger.
+        if (ShutdownMode == ShutdownMode.OnExplicitShutdown && Windows.Count == 0) Shutdown(1);
     }
 
     protected override void OnExit(ExitEventArgs e)
