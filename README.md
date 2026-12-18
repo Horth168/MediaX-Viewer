@@ -66,7 +66,9 @@ Requirements: Windows 10 or Windows 11, 64-bit (x64). The .NET runtime is bundle
 
 ## Step-by-step guide
 
-▶ **[Watch the how-to video](docs/howto/MediaXViewer-HowTo.mp4)** (57 s, Khmer + English). Each picture below is one step: the mouse pointer shows what to click.
+<p align="center"><img src="docs/howto/how-to.gif" width="320" alt="How-to: install MediaX Viewer, then right-click › Convert to JPG (Khmer + English)" /></p>
+
+The animation above plays every step (57 s, Khmer + English); a [version with music](docs/howto/MediaXViewer-HowTo.mp4) can be downloaded. Each picture below is one step: the mouse pointer shows what to click.
 
 ### 1. Install
 
