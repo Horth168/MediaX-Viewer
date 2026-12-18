@@ -1,0 +1,276 @@
+﻿<Window x:Class="MediaXViewer.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:MediaXViewer.Controls"
+        Title="MediaX Viewer"
+        Width="1280" Height="800" MinWidth="640" MinHeight="440"
+        Icon="pack://application:,,,/Assets/MediaXViewer.ico"
+        Background="{DynamicResource WindowBackgroundBrush}"
+        Foreground="{DynamicResource TextBrush}"
+        FontFamily="{StaticResource UiFont}" FontSize="13"
+        AllowDrop="True" UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Ideal">
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    </Window.Resources>
+
+    <Grid x:Name="Root">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- ============ Top bar ============ -->
+        <Border x:Name="TopBar" Grid.Row="0" Background="{DynamicResource ChromeBackgroundBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="6,4">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource IconButton}" Content="&#xE8E5;" ToolTip="Open files (Ctrl+O)" Click="OpenFiles_Click"/>
+                    <Button Style="{StaticResource IconButton}" Content="&#xE838;" ToolTip="Open folder (Ctrl+Shift+O)" Click="OpenFolder_Click"/>
+                    <Border Width="1" Height="20" Margin="6,0" Background="{DynamicResource BorderBrush}"/>
+                    <Button x:Name="PrevButton" Style="{StaticResource IconButton}" Content="&#xE76B;" ToolTip="Previous (Left arrow)" Click="Prev_Click"/>
+                    <Button x:Name="NextButton" Style="{StaticResource IconButton}" Content="&#xE76C;" ToolTip="Next (Right arrow)" Click="Next_Click"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0">
+                    <TextBlock x:Name="FileNameText" FontFamily="{StaticResource DisplayFont}" FontSize="14" FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis" Text="MediaX Viewer"/>
+                    <TextBlock x:Name="SubtitleText" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}"
+                               TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel x:Name="ImageTools" Orientation="Horizontal" Visibility="Collapsed">
+                        <Button Style="{StaticResource IconButton}" Content="&#xE71F;" ToolTip="Zoom out (-)" Click="ZoomOut_Click"/>
+                        <Button x:Name="ZoomText" Style="{StaticResource IconButton}" Width="58" FontFamily="{StaticResource UiFont}" FontSize="12"
+                                Content="100%" ToolTip="Fit to window (0) / Original size (1)" Click="ZoomText_Click"/>
+                        <Button Style="{StaticResource IconButton}" Content="&#xE8A3;" ToolTip="Zoom in (+)" Click="ZoomIn_Click"/>
+                        <Button Style="{StaticResource IconButton}" Content="&#xE9A6;" ToolTip="Fit to window (0)" Click="Fit_Click"/>
+                        <Button Style="{StaticResource IconButton}" FontFamily="{StaticResource UiFont}" FontSize="12" FontWeight="SemiBold"
+                                Content="1:1" ToolTip="Original size (1)" Click="ActualSize_Click"/>
+                        <Button Style="{StaticResource IconButton}" ToolTip="Rotate left (Ctrl+L)" Click="RotateLeft_Click">
+                            <TextBlock Text="&#xE7AD;" RenderTransformOrigin="0.5,0.5">
+                                <TextBlock.RenderTransform><ScaleTransform ScaleX="-1"/></TextBlock.RenderTransform>
+                            </TextBlock>
+                        </Button>
+                        <Button Style="{StaticResource IconButton}" Content="&#xE7AD;" ToolTip="Rotate right (Ctrl+R)" Click="RotateRight_Click"/>
+                        <Border Width="1" Height="20" Margin="6,0" Background="{DynamicResource BorderBrush}"/>
+                    </StackPanel>
+                    <Button x:Name="SortButton" Style="{StaticResource IconButton}" Content="&#xE8CB;" ToolTip="Sort" Click="Sort_Click"/>
+                    <ToggleButton x:Name="ThumbsToggle" Style="{StaticResource IconButton}" Content="&#xE8A9;" ToolTip="Thumbnail strip (T)" Click="ThumbsToggle_Click"/>
+                    <ToggleButton x:Name="InfoToggle" Style="{StaticResource IconButton}" Content="&#xE946;" ToolTip="File information (I)" Click="InfoToggle_Click"/>
+                    <Button x:Name="FullscreenButton" Style="{StaticResource IconButton}" Content="&#xE740;" ToolTip="Full screen (F11)" Click="Fullscreen_Click"/>
+                    <Button Style="{StaticResource IconButton}" Content="&#xE713;" ToolTip="Settings" Click="Settings_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ============ Content ============ -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <Grid x:Name="ViewerArea" Background="{DynamicResource ViewerBackgroundBrush}" ClipToBounds="True">
+                <c:ZoomImageView x:Name="ImageView" Visibility="Collapsed"/>
+
+                <c:VideoHost x:Name="VideoSurface" Visibility="Hidden"/>
+
+                <!-- Audio -->
+                <Grid x:Name="AudioView" Visibility="Collapsed">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="560" Margin="24">
+                        <Border Width="280" Height="280" CornerRadius="12" Background="{DynamicResource CardBackgroundBrush}"
+                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" ClipToBounds="True">
+                            <Grid>
+                                <TextBlock x:Name="AudioPlaceholder" Text="&#xE8D6;" FontFamily="{StaticResource IconFont}" FontSize="96"
+                                           Foreground="{DynamicResource TertiaryTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Border CornerRadius="12" ClipToBounds="True">
+                                    <Image x:Name="AlbumArt" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                </Border>
+                            </Grid>
+                        </Border>
+                        <TextBlock x:Name="AudioTitle" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="SemiBold"
+                                   TextAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,22,0,0"/>
+                        <TextBlock x:Name="AudioArtist" FontSize="15" Foreground="{DynamicResource SecondaryTextBrush}"
+                                   TextAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,6,0,0"/>
+                        <TextBlock x:Name="AudioAlbum" FontSize="13" Foreground="{DynamicResource TertiaryTextBrush}"
+                                   TextAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Loading -->
+                <TextBlock x:Name="LoadingView" Visibility="Collapsed" Text="Loading…" FontSize="14"
+                           Foreground="{DynamicResource SecondaryTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+                <!-- Error -->
+                <Border x:Name="ErrorView" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        MaxWidth="560" Padding="28" CornerRadius="10" Background="{DynamicResource PanelBackgroundBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                    <StackPanel>
+                        <TextBlock Text="&#xE7BA;" FontFamily="{StaticResource IconFont}" FontSize="36" Foreground="{DynamicResource ErrorBrush}"
+                                   HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="ErrorTitle" FontSize="17" FontWeight="SemiBold" Margin="0,14,0,6" TextAlignment="Center" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="ErrorMessage" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" TextAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Empty state -->
+                <StackPanel x:Name="EmptyView" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
+                    <Image Source="pack://application:,,,/Assets/MediaXViewer-256.png" Width="96" Height="96" Opacity="0.95"/>
+                    <TextBlock Text="MediaX Viewer" FontFamily="{StaticResource DisplayFont}" FontSize="26" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" Margin="0,18,0,4"/>
+                    <TextBlock Text="Photos, iPhone HEIC, videos and music — right from File Explorer."
+                               Foreground="{DynamicResource SecondaryTextBrush}" HorizontalAlignment="Center"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,22,0,0">
+                        <Button Style="{StaticResource AccentButton}" Content="Open files" Click="OpenFiles_Click" Margin="0,0,8,0"/>
+                        <Button Style="{StaticResource TextButton}" Content="Open folder" Click="OpenFolder_Click"/>
+                    </StackPanel>
+                    <TextBlock Text="or drag and drop files and folders here" Foreground="{DynamicResource TertiaryTextBrush}"
+                               HorizontalAlignment="Center" Margin="0,14,0,0"/>
+                </StackPanel>
+
+                <!-- Image edge navigation -->
+                <Button x:Name="EdgePrev" Style="{StaticResource IconButton}" Content="&#xE76B;" HorizontalAlignment="Left" Width="44" Height="72"
+                        Margin="10,0" Background="{DynamicResource OverlayBrush}" Opacity="0" Click="Prev_Click" Visibility="Collapsed"/>
+                <Button x:Name="EdgeNext" Style="{StaticResource IconButton}" Content="&#xE76C;" HorizontalAlignment="Right" Width="44" Height="72"
+                        Margin="10,0" Background="{DynamicResource OverlayBrush}" Opacity="0" Click="Next_Click" Visibility="Collapsed"/>
+
+                <!-- Transient message (zoom level, notices) -->
+                <Border x:Name="Toast" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,24" Padding="14,7"
+                        CornerRadius="16" Background="{DynamicResource OverlayBrush}" Opacity="0" IsHitTestVisible="False">
+                    <TextBlock x:Name="ToastText" FontSize="13"/>
+                </Border>
+            </Grid>
+
+            <!-- Info panel -->
+            <Border x:Name="InfoPanel" Grid.Column="1" Width="310" Visibility="Collapsed"
+                    Background="{DynamicResource PanelBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,6,14,18">
+                    <StackPanel>
+                        <TextBlock Text="File" Style="{StaticResource SectionHeader}"/>
+                        <ItemsControl x:Name="FileInfoList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,0,10">
+                                        <TextBlock Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource TertiaryTextBrush}"/>
+                                        <TextBox Text="{Binding Value, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" Background="Transparent"
+                                                 Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Padding="0" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock x:Name="DetailsHeader" Text="Details" Style="{StaticResource SectionHeader}"/>
+                        <ItemsControl x:Name="DetailsList" ItemTemplate="{Binding ItemTemplate, ElementName=FileInfoList}"/>
+                        <Button Style="{StaticResource TextButton}" Content="Show in File Explorer" HorizontalAlignment="Left"
+                                Margin="0,12,0,0" Click="ShowInExplorer_Click"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <!-- ============ Media controls ============ -->
+        <Border x:Name="MediaBar" Grid.Row="2" Visibility="Collapsed" Background="{DynamicResource ChromeBackgroundBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="14,6,14,8">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="TimeText" Text="0:00" MinWidth="52" FontSize="12" VerticalAlignment="Center"
+                               Foreground="{DynamicResource SecondaryTextBrush}"/>
+                    <Slider x:Name="Timeline" Grid.Column="1" Style="{StaticResource FluentSlider}" Minimum="0" Maximum="1" Margin="8,0"
+                            ValueChanged="Timeline_ValueChanged" Thumb.DragStarted="Timeline_DragStarted" Thumb.DragCompleted="Timeline_DragCompleted"/>
+                    <TextBlock x:Name="DurationText" Grid.Column="2" Text="0:00" MinWidth="52" TextAlignment="Right" FontSize="12"
+                               VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                </Grid>
+                <Grid Grid.Row="1" Margin="0,2,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="MuteButton" Style="{StaticResource IconButton}" Content="&#xE767;" ToolTip="Mute (M)" Click="Mute_Click"/>
+                        <Slider x:Name="VolumeSlider" Style="{StaticResource FluentSlider}" Width="110" Minimum="0" Maximum="100"
+                                ValueChanged="Volume_ValueChanged" ToolTip="Volume (Up / Down)"/>
+                        <TextBlock x:Name="VolumeText" Width="34" Margin="8,0,0,0" FontSize="12" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource SecondaryTextBrush}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource IconButton}" Content="&#xE892;" ToolTip="Previous file (Page Up)" Click="Prev_Click"/>
+                        <Button Style="{StaticResource IconButton}" FontFamily="{StaticResource UiFont}" FontSize="12" Content="−10s"
+                                ToolTip="Back 10 seconds (J / Ctrl+Left)" Click="Back10_Click"/>
+                        <Button x:Name="PlayPauseButton" Style="{StaticResource PlayButton}" Content="&#xE768;" ToolTip="Play / pause (Space)" Click="PlayPause_Click"/>
+                        <Button Style="{StaticResource IconButton}" FontFamily="{StaticResource UiFont}" FontSize="12" Content="+10s"
+                                ToolTip="Forward 10 seconds (L / Ctrl+Right)" Click="Fwd10_Click"/>
+                        <Button Style="{StaticResource IconButton}" Content="&#xE893;" ToolTip="Next file (Page Down)" Click="Next_Click"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button x:Name="SpeedButton" Style="{StaticResource IconButton}" Width="52" FontFamily="{StaticResource UiFont}" FontSize="12"
+                                Content="1×" ToolTip="Playback speed" Click="Speed_Click"/>
+                        <ToggleButton x:Name="LoopToggle" Style="{StaticResource IconButton}" Content="&#xE8EE;" ToolTip="Repeat" Click="Loop_Click"/>
+                        <Button x:Name="MediaFullscreenButton" Style="{StaticResource IconButton}" Content="&#xE740;" ToolTip="Full screen (F11)" Click="Fullscreen_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!-- ============ Thumbnail strip ============ -->
+        <Border x:Name="ThumbStrip" Grid.Row="3" Background="{DynamicResource ChromeBackgroundBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Height="98">
+            <ListBox x:Name="ThumbList" Background="Transparent" BorderThickness="0" Padding="6,8"
+                     ItemContainerStyle="{StaticResource ThumbItem}"
+                     ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                     ScrollViewer.CanContentScroll="True"
+                     VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                     VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.CacheLength="2,2" VirtualizingPanel.CacheLengthUnit="Page"
+                     SelectionMode="Single" Focusable="False" KeyboardNavigation.DirectionalNavigation="None"
+                     SelectionChanged="ThumbList_SelectionChanged" PreviewMouseWheel="ThumbList_PreviewMouseWheel">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <VirtualizingStackPanel Orientation="Horizontal"/>
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Width="96" Height="70" ToolTip="{Binding Name}">
+                            <Border CornerRadius="4" Background="{DynamicResource CardBackgroundBrush}"/>
+                            <TextBlock Text="{Binding KindGlyph}" FontFamily="{StaticResource IconFont}" FontSize="22"
+                                       Foreground="{DynamicResource TertiaryTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Border CornerRadius="4" ClipToBounds="True">
+                                <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            </Border>
+                            <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="4" Padding="4,1" CornerRadius="3"
+                                    Background="#99000000">
+                                <TextBlock Text="{Binding ExtensionLabel}" FontSize="9.5" Foreground="White" FontWeight="SemiBold"/>
+                            </Border>
+                            <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="White"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.9"
+                                       Visibility="{Binding IsVideo, Converter={StaticResource BoolToVis}}">
+                                <TextBlock.Effect>
+                                    <DropShadowEffect BlurRadius="6" ShadowDepth="0" Opacity="0.8"/>
+                                </TextBlock.Effect>
+                            </TextBlock>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+    </Grid>
+</Window>

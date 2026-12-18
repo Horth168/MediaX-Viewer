@@ -1,0 +1,190 @@
+<Window x:Class="MediaXViewer.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Settings — MediaX Viewer" Width="680" Height="760" MinWidth="520" MinHeight="420"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Icon="pack://application:,,,/Assets/MediaXViewer.ico"
+        Background="{DynamicResource WindowBackgroundBrush}" Foreground="{DynamicResource TextBrush}"
+        FontFamily="{StaticResource UiFont}" FontSize="13" UseLayoutRounding="True">
+    <Window.Resources>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource PanelBackgroundBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="16,12"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+        </Style>
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,4,0,0"/>
+        </Style>
+    </Window.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,8,28,28">
+            <TextBlock Text="Settings" FontFamily="{StaticResource DisplayFont}" FontSize="26" FontWeight="SemiBold" Margin="0,12,0,4"/>
+
+            <!-- Appearance -->
+            <TextBlock Text="Appearance" Style="{StaticResource SectionHeader}"/>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Theme"/>
+                    <WrapPanel Margin="0,8,0,0">
+                        <RadioButton x:Name="ThemeSystem" GroupName="theme" Style="{StaticResource ChoiceRadio}" Content="Use Windows setting" Checked="Theme_Checked"/>
+                        <RadioButton x:Name="ThemeLight" GroupName="theme" Style="{StaticResource ChoiceRadio}" Content="Light" Checked="Theme_Checked"/>
+                        <RadioButton x:Name="ThemeDark" GroupName="theme" Style="{StaticResource ChoiceRadio}" Content="Dark" Checked="Theme_Checked"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Photos -->
+            <TextBlock Text="Photos" Style="{StaticResource SectionHeader}"/>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Default zoom"/>
+                    <WrapPanel Margin="0,8,0,0">
+                        <RadioButton x:Name="ZoomShrink" GroupName="zoom" Style="{StaticResource ChoiceRadio}" Content="Shrink large photos to fit"/>
+                        <RadioButton x:Name="ZoomFit" GroupName="zoom" Style="{StaticResource ChoiceRadio}" Content="Always fit to window"/>
+                        <RadioButton x:Name="ZoomOriginal" GroupName="zoom" Style="{StaticResource ChoiceRadio}" Content="Original size (100%)"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Video & audio -->
+            <TextBlock Text="Video and audio" Style="{StaticResource SectionHeader}"/>
+            <Border Style="{StaticResource Card}">
+                <CheckBox x:Name="AutoplayVideo" Style="{StaticResource ToggleSwitch}" Content="Play videos automatically when opened"/>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <CheckBox x:Name="AutoplayAudio" Style="{StaticResource ToggleSwitch}" Content="Play music automatically and continue with the next track"/>
+            </Border>
+
+            <!-- Browsing -->
+            <TextBlock Text="Browsing" Style="{StaticResource SectionHeader}"/>
+            <Border Style="{StaticResource Card}">
+                <CheckBox x:Name="ShowThumbnails" Style="{StaticResource ToggleSwitch}" Content="Show the thumbnail strip"/>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <CheckBox x:Name="WrapNavigation" Style="{StaticResource ToggleSwitch}" Content="Wrap around from the last file to the first"/>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Previous / next goes to"/>
+                    <WrapPanel Margin="0,8,0,0">
+                        <RadioButton x:Name="NavAll" GroupName="nav" Style="{StaticResource ChoiceRadio}" Content="Any supported file"/>
+                        <RadioButton x:Name="NavSame" GroupName="nav" Style="{StaticResource ChoiceRadio}" Content="Files of the same kind (photo / video / audio)"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <CheckBox x:Name="ReuseWindow" Style="{StaticResource ToggleSwitch}" Content="Open files in the existing window"/>
+                    <TextBlock Style="{StaticResource Hint}" Text="When off, every file opened from File Explorer gets its own window."/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <CheckBox x:Name="RememberWindow" Style="{StaticResource ToggleSwitch}" Content="Remember window size and position"/>
+            </Border>
+
+            <!-- Storage -->
+            <TextBlock Text="Thumbnail cache" Style="{StaticResource SectionHeader}"/>
+            <Border Style="{StaticResource Card}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock x:Name="CacheSizeText" Text="Calculating…"/>
+                        <TextBlock x:Name="CachePathText" Style="{StaticResource Hint}"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" Style="{StaticResource TextButton}" Content="Clear cache" VerticalAlignment="Center" Click="ClearCache_Click"/>
+                </Grid>
+            </Border>
+
+            <!-- Windows integration -->
+            <TextBlock Text="Windows integration" Style="{StaticResource SectionHeader}"/>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock x:Name="RegistrationText" TextWrapping="Wrap"/>
+                    <TextBlock Style="{StaticResource Hint}">
+                        MediaX Viewer appears in File Explorer's <Run FontWeight="SemiBold">Open with</Run> menu for all supported file types.
+                        To make it the default app, Windows requires you to confirm the choice yourself: open Default apps, choose
+                        MediaX Viewer, and select it for each file type (for example .heic, .mov, .jpg, .png, .mp4, .mp3) —
+                        or right-click a file ▸ Open with ▸ Choose another app ▸ MediaX Viewer ▸ Always.
+                    </TextBlock>
+                    <WrapPanel Margin="0,12,0,0">
+                        <Button Style="{StaticResource AccentButton}" Content="Open Windows Default apps" Click="DefaultApps_Click" Margin="0,0,8,0"/>
+                        <Button x:Name="RegisterButton" Style="{StaticResource TextButton}" Content="Register for my account (portable)" Click="Register_Click" Margin="0,0,8,0"/>
+                        <Button x:Name="UnregisterButton" Style="{StaticResource TextButton}" Content="Remove my-account registration" Click="Unregister_Click"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Formats -->
+            <TextBlock Text="Supported formats" Style="{StaticResource SectionHeader}"/>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock FontWeight="SemiBold" Text="Photos"/>
+                    <TextBlock x:Name="ImageFormatsText" Style="{StaticResource Hint}"/>
+                    <TextBlock FontWeight="SemiBold" Text="Videos" Margin="0,10,0,0"/>
+                    <TextBlock x:Name="VideoFormatsText" Style="{StaticResource Hint}"/>
+                    <TextBlock FontWeight="SemiBold" Text="Audio" Margin="0,10,0,0"/>
+                    <TextBlock x:Name="AudioFormatsText" Style="{StaticResource Hint}"/>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="Codec compatibility" Style="{StaticResource SectionHeader}"/>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0">
+                        All decoders are bundled with MediaX Viewer — no Microsoft Store codec extensions and no other media player are needed.
+                    </TextBlock>
+                    <TextBlock Style="{StaticResource Hint}">
+                        • Photos: HEIC/HEIF via libheif + libde265; AVIF via libaom/dav1d; WebP via libwebp (all through ImageMagick); JPEG, PNG, BMP, GIF, TIFF and ICO via the Windows Imaging Component or ImageMagick.
+                    </TextBlock>
+                    <TextBlock Style="{StaticResource Hint}">
+                        • Video: HEVC/H.265 (incl. iPhone 10-bit HDR, shown in SDR), H.264/AVC, AV1, VP8/VP9, MPEG-1/2/4, WMV/VC-1, ProRes and more via libVLC (FFmpeg libavcodec). Hardware decoding (Direct3D 11) is used when available, with automatic software fallback.
+                    </TextBlock>
+                    <TextBlock Style="{StaticResource Hint}">
+                        • Audio: AAC, MP3, FLAC, ALAC, Opus, Vorbis, WMA, PCM (WAV/AIFF), AC-3 and more.
+                    </TextBlock>
+                    <TextBlock Style="{StaticResource Hint}">
+                        • Not supported: DRM-protected files (e.g. purchased iTunes video) and damaged files. Very large images are displayed downscaled to about 80 megapixels.
+                    </TextBlock>
+                    <TextBlock x:Name="EngineText" Style="{StaticResource Hint}" Margin="0,10,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <!-- About -->
+            <TextBlock Text="About" Style="{StaticResource SectionHeader}"/>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Image Source="pack://application:,,,/Assets/MediaXViewer-256.png" Width="40" Height="40"/>
+                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="MediaX Viewer" FontWeight="SemiBold" FontSize="15"/>
+                            <TextBlock x:Name="VersionText" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,10,0,0">
+                        Open-source (MIT). Works fully offline — your photos and videos never leave your PC.
+                    </TextBlock>
+                    <WrapPanel Margin="0,12,0,0">
+                        <Button Style="{StaticResource TextButton}" Content="Project page" Click="ProjectPage_Click" Margin="0,0,8,0"/>
+                        <Button Style="{StaticResource TextButton}" Content="Report a bug" Click="ReportBug_Click" Margin="0,0,8,0"/>
+                        <Button Style="{StaticResource TextButton}" Content="Third-party licenses" Click="Licenses_Click" Margin="0,0,8,0"/>
+                        <Button Style="{StaticResource TextButton}" Content="Open log folder" Click="Logs_Click"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+                <Button Style="{StaticResource AccentButton}" Content="Done" MinWidth="96" IsDefault="True" Click="Done_Click"/>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Window>

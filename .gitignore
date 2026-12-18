@@ -1,0 +1,31 @@
+# Build output
+bin/
+obj/
+artifacts/
+publish/
+*.user
+*.suo
+.vs/
+.vscode/
+.idea/
+TestResults/
+*.trx
+
+# Test media (never commit personal or sample media)
+tests/**/samples/
+*.heic
+*.HEIC
+*.mov
+*.MOV
+*.mp4
+*.mkv
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Secrets
+*.pfx
+*.snk
+.env
